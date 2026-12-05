@@ -1,0 +1,33 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const notes = await getCollection('notes');
+  return notes.map((entry) => ({
+    params: { id: entry.id },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+---
+
+<BaseLayout title={`${entry.data.title.en} — gianv.com`} description={entry.data.summary.en}>
+  <article class="container prose">
+    <a href="/#notes" class="back-link">
+      <span data-lang-only="en">← Back to notes</span>
+      <span data-lang-only="es">← Volver a notas</span>
+    </a>
+    <div class="eyebrow">{entry.data.date.toISOString().slice(0, 10)}</div>
+    <h1>
+      <span data-lang-only="en">{entry.data.title.en}</span>
+      <span data-lang-only="es">{entry.data.title.es}</span>
+    </h1>
+    <div class="tags" style="margin: 0.75rem 0 1.75rem;">
+      {entry.data.tags.map((t) => <span class="tag">#{t}</span>)}
+    </div>
+    <Content />
+  </article>
+</BaseLayout>

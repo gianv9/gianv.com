@@ -1,0 +1,107 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const {
+  title,
+  description = 'Gian — Tech Lead, Project Management & AI Agents.',
+} = Astro.props;
+
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const ogImageURL = new URL('/og-image.png', Astro.site);
+---
+
+<!doctype html>
+<html lang="en" data-lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonicalURL} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:image" content={ogImageURL} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageURL} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Press+Start+2P&display=swap"
+    />
+    <script is:inline>
+      (function () {
+        const saved = localStorage.getItem('gianv_lang');
+        const lang = saved || (navigator.language?.startsWith('es') ? 'es' : 'en');
+        document.documentElement.dataset.lang = lang;
+        document.documentElement.lang = lang;
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="/" class="brand">
+          <span>■</span> GIANV.COM
+        </a>
+        <nav class="nav" aria-label="Primary">
+          <a href="/#projects">
+            <span data-lang-only="en">Projects</span>
+            <span data-lang-only="es">Proyectos</span>
+          </a>
+          <a href="/#experience">
+            <span data-lang-only="en">Background</span>
+            <span data-lang-only="es">Trayectoria</span>
+          </a>
+          <a href="/#notes">
+            <span data-lang-only="en">Notes</span>
+            <span data-lang-only="es">Notas</span>
+          </a>
+          <a href="https://www.linkedin.com/in/gianvc" target="_blank" rel="noreferrer">LinkedIn</a>
+          <button id="langToggle" class="lang-toggle" type="button" aria-label="Switch language">
+            <span data-lang-only="en">ES</span>
+            <span data-lang-only="es">EN</span>
+          </button>
+          <a href="/play" class="btn-play">▶ PLAY 8-BIT</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>gianv.com</span>
+        <span>
+          <a href="/play">
+            <span data-lang-only="en">Explore 8-bit World</span>
+            <span data-lang-only="es">Explorar Mundo 8-bit</span>
+          </a>
+          ·
+          <a href="https://www.linkedin.com/in/gianvc" target="_blank" rel="noreferrer">LinkedIn ↗</a>
+        </span>
+      </div>
+    </footer>
+
+    <script is:inline>
+      document.getElementById('langToggle')?.addEventListener('click', () => {
+        const next = document.documentElement.dataset.lang === 'es' ? 'en' : 'es';
+        document.documentElement.dataset.lang = next;
+        document.documentElement.lang = next;
+        localStorage.setItem('gianv_lang', next);
+      });
+    </script>
+  </body>
+</html>

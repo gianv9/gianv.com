@@ -1,0 +1,241 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const projects = (await getCollection('projects')).sort(
+  (a, b) => a.data.order - b.data.order
+);
+const notes = (await getCollection('notes')).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime()
+);
+
+const statusLabel: Record<string, { en: string; es: string }> = {
+  active: { en: 'active', es: 'activo' },
+  shipped: { en: 'shipped', es: 'lanzado' },
+  delivered: { en: 'delivered', es: 'entregado' },
+  archived: { en: 'archived', es: 'archivado' },
+};
+---
+
+<BaseLayout title="gianv.com — Tech Leadership, AI Agents & Cloud Infra">
+  <div class="container">
+    <section class="hero">
+      <div class="eyebrow">
+        <span data-lang-only="en">GIAN · TECH LEAD · PROJECT DELIVERY &amp; AI-AUGMENTED SOLUTIONS</span>
+        <span data-lang-only="es">GIAN · LÍDER TÉCNICO · GESTIÓN DE PROYECTOS Y SOLUCIONES CON IA</span>
+      </div>
+      <h1>
+        <span data-lang-only="en">Leading technical delivery &amp; shipping AI-augmented software systems.</span>
+        <span data-lang-only="es">Liderazgo técnico, gestión de proyectos y sistemas de software potenciados con IA.</span>
+      </h1>
+      <p>
+        <span data-lang-only="en">
+          Computer Engineer (7+ yrs; 5+ leading projects, teams, and ops in high-volume payments).
+          Independently delivering technical projects, conversational AI agents, and cloud automation —
+          available for remote roles and freelance work.
+        </span>
+        <span data-lang-only="es">
+          Ingeniero Informático (7+ años; 5+ liderando proyectos, equipos y ops en pagos de alto volumen).
+          Entrego proyectos técnicos, agentes conversacionales de IA y automatización cloud de forma independiente —
+          disponible para roles remotos y proyectos freelance.
+        </span>
+      </p>
+      <div class="hero-actions">
+        <a href="/play" class="btn-play">
+          <span data-lang-only="en">▶ ENTER 8-BIT WORLD</span>
+          <span data-lang-only="es">▶ ENTRAR AL MUNDO 8-BIT</span>
+        </a>
+        <a href="#projects" class="btn-secondary">
+          <span data-lang-only="en">Browse Projects ↓</span>
+          <span data-lang-only="es">Ver Proyectos ↓</span>
+        </a>
+        <a href="https://www.linkedin.com/in/gianvc" target="_blank" rel="noreferrer" class="btn-secondary">
+          LinkedIn ↗
+        </a>
+      </div>
+    </section>
+
+    <section id="experience" class="section">
+      <div class="section-header">
+        <h2 class="section-title">
+          <span data-lang-only="en">TRACK RECORD</span>
+          <span data-lang-only="es">TRAYECTORIA</span>
+        </h2>
+        <span class="section-sub">
+          <span data-lang-only="en">7+ yrs · UTC-4 · EU Citizen</span>
+          <span data-lang-only="es">7+ años · UTC-4 · Ciudadano UE</span>
+        </span>
+      </div>
+
+      <div class="stats-grid" style="margin-bottom: 1.25rem;">
+        <div class="stat-box">
+          <div class="stat-val">300+ TPS</div>
+          <div class="stat-label">
+            <span data-lang-only="en">ISO 8583 transactional switch designed &amp; stress-tested in production</span>
+            <span data-lang-only="es">Switch transaccional ISO 8583 diseñado y validado en producción</span>
+          </div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val">4,800+</div>
+          <div class="stat-label">
+            <span data-lang-only="en">Registered users on Finanzen (co-founder &amp; tech lead, Google Play)</span>
+            <span data-lang-only="es">Usuarios registrados en Finanzen (cofundador y tech lead, Google Play)</span>
+          </div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val">10+</div>
+          <div class="stat-label">
+            <span data-lang-only="en">Parallel projects led; introduced Scrum &amp; built a 4-person autonomous ops unit</span>
+            <span data-lang-only="es">Proyectos simultáneos; implantación de Scrum y unidad de ops autónoma de 4 personas</span>
+          </div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val">~7×</div>
+          <div class="stat-label">
+            <span data-lang-only="en">Cost reduction via empirical model evaluation on anonymized E2E evals</span>
+            <span data-lang-only="es">Reducción de costo mediante evaluación empírica de modelos en evals E2E anonimizadas</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="skills-grid">
+        <div class="skill-col">
+          <h3>
+            <span data-lang-only="en">LEADERSHIP &amp; DELIVERY</span>
+            <span data-lang-only="es">GESTIÓN Y LIDERAZGO</span>
+          </h3>
+          <p>
+            <span data-lang-only="en">Scrum, Kanban, sprint planning, requirements discovery, stakeholder alignment, team building, Taiga, GitHub Projects.</span>
+            <span data-lang-only="es">Scrum, Kanban, planificación de sprints, levantamiento de requerimientos, clientes y stakeholders, formación de equipos, Taiga, GitHub Projects.</span>
+          </p>
+        </div>
+        <div class="skill-col">
+          <h3>
+            <span data-lang-only="en">AI AGENTS &amp; AUTOMATION</span>
+            <span data-lang-only="es">IA Y AUTOMATIZACIÓN</span>
+          </h3>
+          <p>
+            <span data-lang-only="en">Conversational AI agents, Spring AI, MCP, deterministic guardrails, empirical model evaluation, n8n, AI-assisted engineering with tests &amp; CI.</span>
+            <span data-lang-only="es">Agentes conversacionales, Spring AI, MCP, guardrails en código, evaluación empírica de modelos, n8n, ingeniería asistida por IA con pruebas y CI.</span>
+          </p>
+        </div>
+        <div class="skill-col">
+          <h3>
+            <span data-lang-only="en">BACKEND, CLOUD &amp; IAC</span>
+            <span data-lang-only="es">BACKEND, CLOUD E IAC</span>
+          </h3>
+          <p>
+            <span data-lang-only="en">Java 21, Spring Boot, REST/SOAP, ISO 8583, Redis, MongoDB, PostgreSQL, Docker, GitHub Actions, GCP, Terraform, Ansible, Linux.</span>
+            <span data-lang-only="es">Java 21, Spring Boot, APIs REST/SOAP, ISO 8583, Redis, MongoDB, PostgreSQL, Docker, GitHub Actions, GCP, Terraform, Ansible, Linux.</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="projects" class="section">
+      <div class="section-header">
+        <h2 class="section-title">
+          <span data-lang-only="en">FEATURED PROJECTS</span>
+          <span data-lang-only="es">PROYECTOS DESTACADOS</span>
+        </h2>
+        <span class="section-sub">
+          {projects.length} · <a href="/play">
+            <span data-lang-only="en">visit in 8-bit →</span>
+            <span data-lang-only="es">visitar en 8-bit →</span>
+          </a>
+        </span>
+      </div>
+
+      <div class="grid">
+        {projects.map((p) => (
+          <a href={`/projects/${p.id}`} class="card">
+            <div class="card-top">
+              <span>{p.data.year}</span>
+              <span class="badge">
+                <span data-lang-only="en">{statusLabel[p.data.status]?.en ?? p.data.status}</span>
+                <span data-lang-only="es">{statusLabel[p.data.status]?.es ?? p.data.status}</span>
+              </span>
+            </div>
+            <h3>
+              <span data-lang-only="en">{p.data.title.en}</span>
+              <span data-lang-only="es">{p.data.title.es}</span>
+            </h3>
+            <p>
+              <span data-lang-only="en">{p.data.tagline.en}</span>
+              <span data-lang-only="es">{p.data.tagline.es}</span>
+            </p>
+            <div class="tags">
+              {p.data.stack.slice(0, 4).map((t) => (
+                <span class="tag">{t}</span>
+              ))}
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section id="notes" class="section">
+      <div class="section-header">
+        <h2 class="section-title">
+          <span data-lang-only="en">QUEST LOG / NOTES</span>
+          <span data-lang-only="es">BITÁCORA / NOTAS</span>
+        </h2>
+        <span class="section-sub">
+          <span data-lang-only="en">{notes.length} posts</span>
+          <span data-lang-only="es">{notes.length} notas</span>
+        </span>
+      </div>
+
+      <div class="notes-list">
+        {notes.map((n) => (
+          <a href={`/notes/${n.id}`} class="note-row">
+            <div>
+              <h3>
+                <span data-lang-only="en">{n.data.title.en}</span>
+                <span data-lang-only="es">{n.data.title.es}</span>
+              </h3>
+              <p>
+                <span data-lang-only="en">{n.data.summary.en}</span>
+                <span data-lang-only="es">{n.data.summary.es}</span>
+              </p>
+            </div>
+            <span class="note-date">
+              {n.data.date.toISOString().slice(0, 10)}
+            </span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section id="contact" class="section">
+      <div class="section-header">
+        <h2 class="section-title">
+          <span data-lang-only="en">WORK WITH ME</span>
+          <span data-lang-only="es">TRABAJEMOS JUNTOS</span>
+        </h2>
+        <span class="section-sub">
+          <span data-lang-only="en">UTC-4 · EU Citizen · EN / ES</span>
+          <span data-lang-only="es">UTC-4 · Ciudadano UE · EN / ES</span>
+        </span>
+      </div>
+
+      <p style="color: var(--muted); max-width: 640px; margin: 0 0 1.25rem;">
+        <span data-lang-only="en">
+          Available for remote roles and freelance projects in technical delivery, AI agents, and cloud automation.
+          Full CV &amp; references available on request.
+        </span>
+        <span data-lang-only="es">
+          Disponible para roles remotos y proyectos freelance en gestión técnica, agentes de IA y automatización cloud.
+          CV completo y referencias disponibles a solicitud.
+        </span>
+      </p>
+
+      <div class="hero-actions">
+        <a href="https://www.linkedin.com/in/gianvc" target="_blank" rel="noreferrer" class="btn-secondary">
+          <span data-lang-only="en">Message on LinkedIn ↗</span>
+          <span data-lang-only="es">Escribir por LinkedIn ↗</span>
+        </a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

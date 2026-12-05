@@ -1,0 +1,2045 @@
+---
+import { getCollection } from 'astro:content';
+import '../styles/global.css';
+
+const projects = (await getCollection('projects')).sort(
+  (a, b) => a.data.order - b.data.order
+);
+const notes = (await getCollection('notes')).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime()
+);
+
+const worldData = {
+  projects: projects.map((p) => ({
+    id: p.id,
+    title: p.data.title,
+    tagline: p.data.tagline,
+    year: p.data.year,
+    status: p.data.status,
+    role: p.data.role,
+    stack: p.data.stack,
+    impact: p.data.impact,
+    architecture: p.data.architecture,
+    repoUrl: p.data.repoUrl ?? null,
+    liveUrl: p.data.liveUrl ?? null,
+    url: `/projects/${p.id}`,
+    theme: p.data.world.theme,
+    label: p.data.world.label,
+    basement: p.data.basement ?? null,
+  })),
+  notes: notes.map((n) => ({
+    id: n.id,
+    title: n.data.title,
+    summary: n.data.summary,
+    date: n.data.date.toISOString().slice(0, 10),
+    url: `/notes/${n.id}`,
+  })),
+};
+---
+
+<!doctype html>
+<html lang="en" data-lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Explore Gian's projects and engineering notes in an interactive 8-bit Game Boy world." />
+    <link rel="canonical" href="https://gianv.com/play" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Press+Start+2P&display=swap"
+    />
+    <title>GIANV TOWN — 8-bit World</title>
+    <script is:inline>
+      (function () {
+        const saved = localStorage.getItem('gianv_lang');
+        const lang = saved || (navigator.language?.startsWith('es') ? 'es' : 'en');
+        document.documentElement.dataset.lang = lang;
+        document.documentElement.lang = lang;
+      })();
+    </script>
+    <style>
+      html, body {
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        background: #0b100d;
+        overflow-x: hidden;
+        touch-action: manipulation;
+      }
+
+      .hud {
+        border-bottom: 2px solid var(--border);
+        background: #111914;
+        padding: 0.55rem 0.9rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        z-index: 30;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      .hud-left, .hud-right {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        flex-wrap: wrap;
+      }
+
+      .hud-btn {
+        font-family: var(--font-pixel);
+        font-size: 0.52rem;
+        padding: 0.42rem 0.6rem;
+        background: var(--surface);
+        color: var(--text);
+        border: 2px solid var(--border);
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        white-space: nowrap;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      .hud-btn:hover {
+        border-color: var(--gb-light);
+        color: var(--gb-light);
+        text-decoration: none;
+      }
+
+      .hud-btn.primary {
+        background: var(--gb-light);
+        color: var(--gb-darkest);
+        border-color: var(--gb-darkest);
+      }
+
+      .hud-btn.hidden {
+        display: none;
+      }
+
+      .loc-badge {
+        font-family: var(--font-pixel);
+        font-size: 0.58rem;
+        color: var(--gb-light);
+      }
+
+      .stage-wrap {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 0.85rem 1rem;
+        gap: 0.75rem;
+      }
+
+      .gb-shell {
+        background: #222b25;
+        border: 3px solid #39483e;
+        border-radius: 14px 14px 36px 14px;
+        padding: 14px 16px 18px;
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+        max-width: min(1160px, calc((100vh - 175px) * 1.5));
+        width: 100%;
+      }
+
+      .gb-bezel-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        padding: 0 4px;
+      }
+
+      .gb-led {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: var(--font-pixel);
+        font-size: 0.48rem;
+        color: #8fa396;
+      }
+
+      .gb-led-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #d94141;
+        box-shadow: 0 0 8px #d94141;
+      }
+
+      .gb-screen-wrap {
+        position: relative;
+        background: #0f380f;
+        border: 4px solid #0b140d;
+        border-radius: 4px;
+        overflow: hidden;
+        aspect-ratio: 18 / 12;
+        width: 100%;
+      }
+
+      canvas#world {
+        width: 100%;
+        height: 100%;
+        display: block;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        cursor: pointer;
+      }
+
+      .fade-veil {
+        position: absolute;
+        inset: 0;
+        background: #081208;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.14s ease;
+        z-index: 25;
+      }
+
+      .fade-veil.active {
+        opacity: 1;
+      }
+
+      /* HTML Dialogue Overlay + Animated 8-bit Showcase Stage */
+      .dialogue {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        background: #f4f7ec;
+        color: #0f2910;
+        border: 4px solid #0f380f;
+        box-shadow: inset 0 0 0 2px #8bac0f, 0 8px 28px rgba(0, 0, 0, 0.65);
+        padding: 0.85rem 1rem;
+        display: none;
+        z-index: 30;
+        max-height: 84%;
+        overflow-y: auto;
+      }
+
+      .dialogue.open {
+        display: block;
+      }
+
+      .dialogue-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
+      }
+
+      .dialogue-title {
+        font-family: var(--font-pixel);
+        font-size: 0.64rem;
+        color: #0f380f;
+        margin: 0;
+      }
+
+      .dialogue-close {
+        font-family: var(--font-pixel);
+        font-size: 0.52rem;
+        background: #0f380f;
+        color: #9bbc0f;
+        border: none;
+        padding: 0.32rem 0.52rem;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .showcase-wrap {
+        margin-bottom: 0.65rem;
+        border: 3px solid #0f380f;
+        background: #0f380f;
+        display: none;
+      }
+
+      .showcase-wrap.visible {
+        display: block;
+      }
+
+      canvas#showcase {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 320 / 104;
+        display: block;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+      }
+
+      :global(.dialogue-body) {
+        font-family: var(--font-sans);
+        font-size: 0.9rem;
+        line-height: 1.45;
+        color: #1c331d;
+        margin: 0 0 0.6rem;
+      }
+
+      :global(.dialogue-list) {
+        margin: 0 0 0.65rem;
+        padding-left: 1.15rem;
+        color: #1c331d;
+        font-size: 0.88rem;
+        line-height: 1.45;
+      }
+
+      :global(.dialogue-list li) {
+        margin-bottom: 0.3rem;
+      }
+
+      :global(.dialogue-tags) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        margin-bottom: 0.7rem;
+      }
+
+      :global(.dialogue-tag) {
+        font-family: var(--font-mono);
+        font-size: 0.74rem;
+        background: #dce8c5;
+        color: #0f380f;
+        border: 1px solid #306230;
+        padding: 0.15rem 0.48rem;
+        border-radius: 2px;
+      }
+
+      :global(.dialogue-actions) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      :global(.dialogue-link) {
+        font-family: var(--font-pixel);
+        font-size: 0.5rem;
+        padding: 0.45rem 0.7rem;
+        background: #0f380f;
+        color: #9bbc0f !important;
+        text-decoration: none;
+        display: inline-block;
+        cursor: pointer;
+        border: none;
+      }
+
+      :global(.dialogue-link.alt) {
+        background: transparent;
+        color: #0f380f !important;
+        border: 2px solid #0f380f;
+      }
+
+      :global(.dialogue-notes) {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 0.6rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+      }
+
+      :global(.dialogue-notes a) {
+        color: #0f380f;
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-decoration: underline;
+      }
+
+      .prompt-pill {
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-family: var(--font-pixel);
+        font-size: 0.52rem;
+        background: rgba(15, 56, 15, 0.9);
+        color: #9bbc0f;
+        border: 2px solid #9bbc0f;
+        padding: 0.32rem 0.6rem;
+        pointer-events: none;
+        display: none;
+        white-space: nowrap;
+        z-index: 12;
+      }
+
+      .prompt-pill.visible {
+        display: block;
+      }
+
+      .quick-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        justify-content: center;
+        margin-top: 10px;
+      }
+
+      :global(.quick-pill) {
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        padding: 0.35rem 0.7rem;
+        background: #141c17;
+        color: #b7cbbd;
+        border: 1px solid #324539;
+        cursor: pointer;
+        border-radius: 3px;
+        text-decoration: none;
+        white-space: nowrap;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      :global(.quick-pill:hover) {
+        border-color: var(--gb-light);
+        color: var(--gb-light);
+        text-decoration: none;
+      }
+
+      :global(.quick-pill.exit) {
+        border-color: #8bac0f;
+        color: #9bbc0f;
+      }
+
+      .touch-overlay {
+        display: none;
+      }
+
+      .controls-hint {
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        color: var(--muted);
+        text-align: center;
+        margin: 0;
+      }
+
+      /* Mobile immersive fullscreen mode */
+      @media (max-width: 720px) {
+        body {
+          height: 100dvh;
+          overflow: hidden;
+          touch-action: none;
+        }
+
+        .hud {
+          padding: 0.45rem 0.6rem;
+          flex-wrap: nowrap;
+          gap: 0.35rem;
+        }
+
+        .hud-left, .hud-right {
+          flex-wrap: nowrap;
+          gap: 0.35rem;
+        }
+
+        .hud-btn {
+          font-size: 0.44rem;
+          padding: 0.38rem 0.46rem;
+        }
+
+        .loc-badge,
+        .hud-linkedin,
+        .gb-bezel-top,
+        .controls-hint {
+          display: none !important;
+        }
+
+        .stage-wrap {
+          padding: 0;
+          gap: 0;
+          flex: 1;
+          min-height: 0;
+          width: 100%;
+        }
+
+        .gb-shell {
+          background: transparent;
+          border: none;
+          border-radius: 0;
+          padding: 0;
+          box-shadow: none;
+          max-width: none;
+          height: 100%;
+          display: flex;
+          flex-direction: column;
+        }
+
+        .gb-screen-wrap {
+          flex: 1;
+          aspect-ratio: auto;
+          border: none;
+          border-radius: 0;
+          height: 100%;
+          width: 100%;
+        }
+
+        .quick-bar {
+          position: absolute;
+          top: 8px;
+          left: 8px;
+          right: 8px;
+          margin-top: 0;
+          flex-wrap: nowrap;
+          justify-content: flex-start;
+          overflow-x: auto;
+          scrollbar-width: none;
+          gap: 0.35rem;
+          z-index: 14;
+          padding-bottom: 2px;
+        }
+
+        .quick-bar::-webkit-scrollbar {
+          display: none;
+        }
+
+        :global(.quick-pill) {
+          font-size: 0.7rem;
+          padding: 0.28rem 0.55rem;
+          background: rgba(14, 22, 17, 0.72);
+          backdrop-filter: blur(4px);
+          border-color: rgba(155, 188, 15, 0.45);
+          color: #e6efe8;
+        }
+
+        .prompt-pill {
+          top: 46px;
+          font-size: 0.46rem;
+          padding: 0.28rem 0.5rem;
+        }
+
+        .touch-overlay {
+          display: flex;
+          position: absolute;
+          left: 14px;
+          right: 14px;
+          bottom: max(18px, env(safe-area-inset-bottom));
+          justify-content: space-between;
+          align-items: flex-end;
+          pointer-events: none;
+          z-index: 16;
+          user-select: none;
+          -webkit-user-select: none;
+          -webkit-touch-callout: none;
+        }
+
+        .dpad {
+          display: grid;
+          grid-template-columns: repeat(3, 46px);
+          grid-template-rows: repeat(3, 46px);
+          gap: 3px;
+          pointer-events: auto;
+          touch-action: none;
+        }
+
+        .dpad button {
+          background: rgba(15, 24, 18, 0.48);
+          backdrop-filter: blur(3px);
+          color: rgba(230, 239, 232, 0.9);
+          border: 2px solid rgba(155, 188, 15, 0.42);
+          font-size: 0.95rem;
+          border-radius: 8px;
+          touch-action: none;
+          user-select: none;
+          -webkit-user-select: none;
+          -webkit-touch-callout: none;
+        }
+
+        .dpad button:active {
+          background: rgba(48, 98, 48, 0.85);
+          border-color: #9bbc0f;
+        }
+
+        .ab-group {
+          display: flex;
+          gap: 12px;
+          align-items: center;
+          pointer-events: auto;
+          padding-bottom: 10px;
+          touch-action: none;
+        }
+
+        .ab-btn {
+          width: 54px;
+          height: 54px;
+          border-radius: 50%;
+          border: 2px solid rgba(255, 255, 255, 0.35);
+          background: rgba(139, 34, 82, 0.58);
+          backdrop-filter: blur(3px);
+          color: rgba(255, 255, 255, 0.95);
+          font-family: var(--font-pixel);
+          font-size: 0.68rem;
+          touch-action: none;
+          user-select: none;
+          -webkit-user-select: none;
+          -webkit-touch-callout: none;
+          transition: transform 0.08s ease, background 0.12s ease;
+        }
+
+        .ab-btn.ready {
+          background: rgba(155, 188, 15, 0.85);
+          color: #0f380f;
+          border-color: #0f380f;
+          box-shadow: 0 0 14px rgba(155, 188, 15, 0.65);
+        }
+
+        .ab-btn:active {
+          transform: scale(0.93);
+        }
+
+        .dialogue {
+          left: 10px;
+          right: 10px;
+          bottom: max(12px, env(safe-area-inset-bottom));
+          max-height: 76%;
+          padding: 0.85rem;
+        }
+
+        .dialogue-title {
+          font-size: 0.58rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="hud">
+      <div class="hud-left">
+        <a href="/" class="hud-btn primary">
+          <span data-lang-only="en">← CLASSIC</span>
+          <span data-lang-only="es">← CLÁSICO</span>
+        </a>
+        <button id="exitTownBtn" class="hud-btn hidden" type="button">
+          <span data-lang-only="en">← TOWN</span>
+          <span data-lang-only="es">← PUEBLO</span>
+        </button>
+        <span id="locationBadge" class="loc-badge">GIANV TOWN</span>
+        <span id="badgesPill" class="loc-badge" style="opacity: 0.85;">★ 0/5</span>
+      </div>
+      <div class="hud-right">
+        <button id="langBtn" class="hud-btn" type="button">
+          <span data-lang-only="en">ES</span>
+          <span data-lang-only="es">EN</span>
+        </button>
+        <button id="paletteBtn" class="hud-btn" type="button">COLOR</button>
+        <button id="audioBtn" class="hud-btn" type="button">♪ OFF</button>
+        <a href="https://www.linkedin.com/in/gianvc" target="_blank" rel="noreferrer" class="hud-btn hud-linkedin">LINKEDIN ↗</a>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <div class="gb-shell">
+        <div class="gb-bezel-top">
+          <span class="gb-led"><span class="gb-led-dot"></span> BATTERY</span>
+          <span style="font-family: var(--font-pixel); font-size: 0.48rem; color: #8fa396;">
+            DOT MATRIX · GIANV.COM
+          </span>
+        </div>
+
+        <div class="gb-screen-wrap" id="screenWrap">
+          <canvas id="world" width="576" height="384" aria-label="Interactive 8-bit portfolio map"></canvas>
+          <div id="fadeVeil" class="fade-veil"></div>
+          <div id="promptPill" class="prompt-pill">[SPACE / A] INSPECT</div>
+
+          <div class="quick-bar" id="quickBar"></div>
+
+          <div class="touch-overlay" id="touchOverlay" aria-label="Touch controls">
+            <div class="dpad">
+              <div></div>
+              <button data-dir="up" aria-label="Up">▲</button>
+              <div></div>
+              <button data-dir="left" aria-label="Left">◀</button>
+              <div></div>
+              <button data-dir="right" aria-label="Right">▶</button>
+              <div></div>
+              <button data-dir="down" aria-label="Down">▼</button>
+              <div></div>
+            </div>
+            <div class="ab-group">
+              <button id="btnB" class="ab-btn" aria-label="Back">B</button>
+              <button id="btnA" class="ab-btn" aria-label="Interact">A</button>
+            </div>
+          </div>
+
+          <div id="dialogue" class="dialogue" role="dialog" aria-modal="true" aria-labelledby="dlgTitle" aria-live="polite">
+            <div class="dialogue-head">
+              <h2 id="dlgTitle" class="dialogue-title"></h2>
+              <button id="dlgClose" class="dialogue-close" type="button">ESC ×</button>
+            </div>
+            <div id="showcaseWrap" class="showcase-wrap">
+              <canvas id="showcase" width="320" height="104"></canvas>
+            </div>
+            <div id="dlgContent"></div>
+          </div>
+        </div>
+      </div>
+
+      <p class="controls-hint">
+        <span data-lang-only="en">
+          <strong>Keyboard:</strong> WASD / Arrows to walk · Space / Enter to enter or inspect · Esc to close
+          &nbsp;|&nbsp; <strong>Mouse:</strong> Click any house to enter!
+        </span>
+        <span data-lang-only="es">
+          <strong>Teclado:</strong> WASD / Flechas para caminar · Space / Enter para entrar o inspeccionar · Esc para cerrar
+          &nbsp;|&nbsp; <strong>Mouse:</strong> ¡Haz clic en cualquier casa para entrar!
+        </span>
+      </p>
+    </main>
+
+    <script id="world-data" type="application/json" set:html={JSON.stringify(worldData)} />
+
+    <script>
+      import { ChiptuneEngine, drawShowcaseScene } from '../scripts/scenes';
+
+      const data = JSON.parse(document.getElementById('world-data')!.textContent || '{}');
+      const canvas = document.getElementById('world') as HTMLCanvasElement;
+      const screenWrap = document.getElementById('screenWrap')!;
+      const ctx = canvas.getContext('2d')!;
+      const showcaseCanvas = document.getElementById('showcase') as HTMLCanvasElement;
+      const showcaseCtx = showcaseCanvas.getContext('2d')!;
+      const showcaseWrap = document.getElementById('showcaseWrap')!;
+
+      const audio = new ChiptuneEngine();
+
+      // Prevent accidental context menu / text selection on touch controls
+      document.getElementById('touchOverlay')?.addEventListener('contextmenu', (e) => e.preventDefault());
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      const TILE = 32;
+      const COLS = 18;
+      const ROWS = 12;
+      const WORLD_W = COLS * TILE;
+      const WORLD_H = ROWS * TILE;
+
+      let isMobileMode = false;
+      let camX = 0;
+      let camY = 0;
+      let camZoom = 1;
+
+      function syncCanvasSize() {
+        isMobileMode = window.innerWidth <= 720;
+        if (!isMobileMode) {
+          canvas.width = WORLD_W;
+          canvas.height = WORLD_H;
+          camZoom = 1;
+          camX = 0;
+          camY = 0;
+        } else {
+          const rect = screenWrap.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.max(240, Math.round(rect.width * dpr));
+          canvas.height = Math.max(240, Math.round(rect.height * dpr));
+          camZoom = canvas.width / (9.2 * TILE);
+        }
+        ctx.imageSmoothingEnabled = false;
+      }
+      window.addEventListener('resize', syncCanvasSize);
+
+      type Lang = 'en' | 'es';
+      function getLang(): Lang {
+        return document.documentElement.dataset.lang === 'es' ? 'es' : 'en';
+      }
+      function t(obj: { en: string; es: string } | string): string {
+        if (typeof obj === 'string') return obj;
+        return obj[getLang()] ?? obj.en;
+      }
+
+      const PALETTES = {
+        dmg: {
+          name: 'DMG',
+          grass1: '#9bbc0f',
+          grass2: '#8bac0f',
+          path: '#c4d88c',
+          pathEdge: '#306230',
+          water1: '#306230',
+          water2: '#0f380f',
+          treeDark: '#0f380f',
+          treeMid: '#306230',
+          roof: '#0f380f',
+          wall: '#d2e29b',
+          door: '#306230',
+          sign: '#306230',
+          floor1: '#c8dc90',
+          floor2: '#b6cc7e',
+          roomWall: '#306230',
+          roomTrim: '#0f380f',
+          rug: '#306230',
+          rugAccent: '#0f380f',
+          desk: '#0f380f',
+          screen: '#9bbc0f',
+          prop1: '#306230',
+          prop2: '#0f380f',
+          finanzen: '#306230',
+          player1: '#0f380f',
+          player2: '#e0f0a8',
+          accent: '#0f380f',
+          labelBg: '#0f380f',
+          labelFg: '#9bbc0f',
+        },
+        gbc: {
+          name: 'COLOR',
+          grass1: '#78c257',
+          grass2: '#65ad46',
+          path: '#e4d5a8',
+          pathEdge: '#bfa772',
+          water1: '#3b8ec2',
+          water2: '#5cb0e5',
+          treeDark: '#1c4d2b',
+          treeMid: '#2d7340',
+          roof: '#b83b3b',
+          wall: '#f5efe0',
+          door: '#5a3a22',
+          sign: '#8c5a2b',
+          floor1: '#e8d8b0',
+          floor2: '#decb9e',
+          roomWall: '#3a4f5e',
+          roomTrim: '#1d2b36',
+          rug: '#c0392b',
+          rugAccent: '#f1c40f',
+          desk: '#5a3a22',
+          screen: '#58d68d',
+          prop1: '#3498db',
+          prop2: '#f1c40f',
+          finanzen: '#f7622c',
+          player1: '#233b6e',
+          player2: '#f5d7b5',
+          accent: '#d94141',
+          labelBg: '#16202a',
+          labelFg: '#f5efe0',
+        },
+      };
+
+      // Default to GBC COLOR so Finanzen orange & themed rooms shine (toggleable to classic DMG green!)
+      let paletteKey: 'dmg' | 'gbc' = 'gbc';
+
+      interface POI {
+        id: string;
+        kind: 'house' | 'notes' | 'welcome' | 'station' | 'exit' | 'stairs';
+        title: { en: string; es: string };
+        label: string;
+        tx: number;
+        ty: number;
+        w: number;
+        h: number;
+        doorX: number;
+        doorY: number;
+        payload?: any;
+      }
+
+      let scene: 'town' | 'interior' = 'town';
+      let floor: '1F' | 'B1F' = '1F';
+      let activeProject: any = null;
+      let returnPos = { tx: 9, ty: 6 };
+      let transitioning = false;
+
+      const townMap: number[][] = Array.from({ length: ROWS }, (_, r) =>
+        Array.from({ length: COLS }, (_, c) =>
+          r === 0 || r === ROWS - 1 || c === 0 || c === COLS - 1 ? 2 : 0
+        )
+      );
+      for (let c = 2; c <= 15; c++) townMap[6][c] = 1;
+      for (let r = 3; r <= 9; r++) townMap[r][9] = 1;
+      for (let r = 8; r <= 10; r++) for (let c = 14; c <= 16; c++) townMap[r][c] = 3;
+      for (const [r, c] of [[1, 1], [1, 16], [10, 1], [2, 16], [9, 2], [10, 2]]) townMap[r][c] = 2;
+      for (const [r, c] of [[5, 2], [7, 3], [7, 7], [5, 15], [7, 14], [9, 7]]) townMap[r][c] = 4;
+
+      const townPOIs: POI[] = [];
+      const houseSlots = [
+        { tx: 2, ty: 2, w: 3, h: 3, doorX: 3, doorY: 5 },
+        { tx: 6, ty: 2, w: 3, h: 3, doorX: 7, doorY: 5 },
+        { tx: 11, ty: 2, w: 3, h: 3, doorX: 12, doorY: 5 },
+        { tx: 4, ty: 8, w: 3, h: 3, doorX: 5, doorY: 7 },
+        { tx: 10, ty: 8, w: 3, h: 3, doorX: 11, doorY: 7 },
+      ];
+
+      (data.projects || []).slice(0, houseSlots.length).forEach((proj: any, idx: number) => {
+        const s = houseSlots[idx];
+        for (let r = s.ty; r < s.ty + s.h; r++) {
+          for (let c = s.tx; c < s.tx + s.w; c++) townMap[r][c] = 5;
+        }
+        townMap[s.doorY][s.doorX] = 1;
+        townPOIs.push({
+          id: `house-${proj.id}`,
+          kind: 'house',
+          title: proj.title,
+          label: proj.label,
+          ...s,
+          payload: proj,
+        });
+      });
+
+      townMap[8][8] = 6;
+      townPOIs.push({
+        id: 'notes-board',
+        kind: 'notes',
+        title: { en: 'QUEST LOG / NOTES', es: 'BITÁCORA / NOTAS' },
+        label: 'NOTES',
+        tx: 8, ty: 8, w: 1, h: 1, doorX: 9, doorY: 8,
+        payload: data.notes || [],
+      });
+
+      townMap[5][10] = 6;
+      townPOIs.push({
+        id: 'welcome-sign',
+        kind: 'welcome',
+        title: { en: 'WELCOME TO GIANV TOWN', es: 'BIENVENIDO A GIANV TOWN' },
+        label: 'INFO',
+        tx: 10, ty: 5, w: 1, h: 1, doorX: 9, doorY: 5,
+      });
+
+      // Interior tile types: 10=floor, 11=wall, 12=station(solid), 13=exit-mat, 14=themed-prop(solid), 15=plant/furniture(solid), 16=npc(solid)
+      let interiorMap: number[][] = [];
+      let interiorPOIs: POI[] = [];
+      const visitedHouses = new Set<string>();
+      const badgesPill = document.getElementById('badgesPill')!;
+
+      const DEV_NOTES: Record<string, { en: string; es: string }> = {
+        hq: {
+          en: "Built with a 4-person team — my first time owning a full Play Store release pipeline. The best part was crafting a calm, low-maintenance setup where shipping updates feels effortless.",
+          es: "Construida con un equipo de 4 personas — fue mi primera vez liderando todo el flujo de publicación en Google Play. Lo mejor fue lograr una arquitectura de mantenimiento mínimo donde lanzar cambios es rapidísimo.",
+        },
+        lab: {
+          en: "Even my personal network ACLs live in Terraform. I even prototyped a full Nextcloud + backup stack in IaC, then replaced it with a much cheaper encrypted WebDAV setup — that's the real power of IaC: test, optimize costs, and lift-and-shift cleanly.",
+          es: "Hasta las ACLs de mi red personal viven en Terraform. Incluso monté un Nextcloud completo con backups en IaC y lo descarté por costo a favor de WebDAV cifrado — ese es el valor del IaC: probar, optimizar costos y hacer lift-and-shift real.",
+        },
+        studio: {
+          en: "Built with a 3-person team (incl. stakeholder): a code-routed workflow with a bounded agent, MCP contract with the ERP backend, and anonymized E2E evals that cut cost ~7x.",
+          es: "Construido en equipo de 3 (incl. stakeholder): workflow enrutado en código con agente acotado, contrato MCP con el backend ERP y evals E2E anonimizadas que redujeron ~7x el costo.",
+        },
+        tower: {
+          en: "Replacing n8n wasn't about a specific language — on-premise rules and real money required strict control: an AI agent that can only act through an audited MCP API, where the LLM never picks which user it acts on.",
+          es: "Reemplazar n8n no fue por un lenguaje en concreto: las reglas on-premise y el dinero real exigían control estricto — un agente que solo actúa vía una API auditada por MCP, donde el LLM nunca elige sobre qué usuario opera.",
+        },
+        career: {
+          en: "The hardest problems weren't technical — they were organizational and human. Willingness to learn, great teammates, mentoring, and doing things with care mattered more than any title.",
+          es: "Los retos más difíciles no fueron técnicos, sino organizacionales y humanos. Las ganas de resolver, el apoyo del equipo, la mentoría y buscar hacer las cosas bien pesaron más que cualquier título.",
+        },
+      };
+
+      function buildInterior(proj: any, targetFloor: '1F' | 'B1F' = '1F') {
+        floor = targetFloor;
+        interiorMap = Array.from({ length: ROWS }, (_, r) =>
+          Array.from({ length: COLS }, (_, c) => {
+            if (r <= 2 || r === ROWS - 1 || c <= 1 || c >= COLS - 2) return 11;
+            return 10;
+          })
+        );
+        // 3 Interactive Stations
+        interiorMap[4][4] = 12; interiorMap[4][5] = 12;
+        interiorMap[4][8] = 12; interiorMap[4][9] = 12;
+        interiorMap[4][12] = 12; interiorMap[4][13] = 12;
+        // Corner potted plants & side themed props
+        interiorMap[3][2] = 15;
+        interiorMap[3][15] = 15;
+        interiorMap[7][2] = 14; interiorMap[8][2] = 14;
+        interiorMap[7][15] = 14; interiorMap[8][15] = 14;
+        interiorMap[10][3] = 15; interiorMap[10][4] = 15;
+        interiorMap[10][13] = 15; interiorMap[10][14] = 15;
+
+        if (targetFloor === 'B1F' && proj.basement) {
+          // Basement: stairs UP at bottom-center (cols 8..9, row 10)
+          interiorMap[10][8] = 17;
+          interiorMap[10][9] = 17;
+          const xs = [4, 8, 12];
+          interiorPOIs = (proj.basement.stations || []).slice(0, 3).map((st: any, idx: number) => ({
+            id: `b1f-${st.id}`,
+            kind: 'station' as const,
+            title: st.title,
+            label: st.label,
+            tx: xs[idx], ty: 4, w: 2, h: 1, doorX: xs[idx], doorY: 5,
+            payload: { type: 'basement', proj, station: st },
+          }));
+          interiorPOIs.push({
+            id: 'stairs-up',
+            kind: 'stairs',
+            title: { en: 'UP TO 1F', es: 'SUBIR A 1F' },
+            label: '▲ 1F',
+            tx: 8, ty: 10, w: 2, h: 1, doorX: 8, doorY: 10,
+            payload: { toFloor: '1F' },
+          });
+          return;
+        }
+
+        // Main Floor (1F)
+        interiorMap[10][8] = 13;
+        interiorMap[10][9] = 13;
+        interiorMap[7][13] = 16; // NPC
+
+        interiorPOIs = [
+          {
+            id: 'st-impact',
+            kind: 'station',
+            title: { en: `${proj.label} · IMPACT`, es: `${proj.label} · IMPACTO` },
+            label: 'IMPACT',
+            tx: 4, ty: 4, w: 2, h: 1, doorX: 4, doorY: 5,
+            payload: { type: 'impact', proj },
+          },
+          {
+            id: 'st-arch',
+            kind: 'station',
+            title: { en: `${proj.label} · ARCHITECTURE`, es: `${proj.label} · ARQUITECTURA` },
+            label: 'ARCH',
+            tx: 8, ty: 4, w: 2, h: 1, doorX: 8, doorY: 5,
+            payload: { type: 'arch', proj },
+          },
+          {
+            id: 'st-stack',
+            kind: 'station',
+            title: { en: `${proj.label} · TECH STACK`, es: `${proj.label} · STACK` },
+            label: 'STACK',
+            tx: 12, ty: 4, w: 2, h: 1, doorX: 12, doorY: 5,
+            payload: { type: 'stack', proj },
+          },
+          {
+            id: 'st-npc',
+            kind: 'welcome',
+            title: { en: `GIAN'S NOTE · ${proj.label}`, es: `NOTA DE GIAN · ${proj.label}` },
+            label: 'TALK',
+            tx: 13, ty: 7, w: 1, h: 1, doorX: 12, doorY: 7,
+            payload: { note: DEV_NOTES[proj.theme] ?? DEV_NOTES.lab, proj },
+          },
+          {
+            id: 'st-exit',
+            kind: 'exit',
+            title: { en: 'EXIT TO TOWN', es: 'SALIR AL PUEBLO' },
+            label: 'EXIT',
+            tx: 8, ty: 10, w: 2, h: 1, doorX: 8, doorY: 10,
+          },
+        ];
+
+        // If project has a Basement (B1F), add pixel stairs at col 14, row 3!
+        if (proj.basement) {
+          interiorMap[3][14] = 17;
+          interiorPOIs.push({
+            id: 'stairs-down',
+            kind: 'stairs',
+            title: proj.basement.title,
+            label: '▼ B1F',
+            tx: 14, ty: 3, w: 1, h: 1, doorX: 14, doorY: 4,
+            payload: { toFloor: 'B1F' },
+          });
+        }
+      }
+
+      function currentMap() { return scene === 'town' ? townMap : interiorMap; }
+      function currentPOIs() { return scene === 'town' ? townPOIs : interiorPOIs; }
+
+      function isWalkable(tx: number, ty: number) {
+        if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return false;
+        const tile = currentMap()[ty][tx];
+        return tile === 0 || tile === 1 || tile === 4 || tile === 10 || tile === 13 || tile === 17;
+      }
+
+      const player = {
+        tx: 9, ty: 6, x: 9 * TILE, y: 6 * TILE,
+        dir: 'down' as 'up' | 'down' | 'left' | 'right',
+        moving: false, fromX: 9 * TILE, fromY: 6 * TILE, toX: 9 * TILE, toY: 6 * TILE,
+        moveT: 0, stepFrame: 0,
+      };
+
+      let pathQueue: { tx: number; ty: number }[] = [];
+      let pendingPOI: POI | null = null;
+      let targetReticle: { tx: number; ty: number; ttl: number } | null = null;
+      const keysDown = new Set<string>();
+      let dialogueOpen = false;
+      let currentOpenPOI: POI | null = null;
+      let lastFocusedEl: HTMLElement | null = null;
+
+      function setPlayerTile(tx: number, ty: number, dir: typeof player.dir) {
+        player.tx = tx; player.ty = ty;
+        player.x = tx * TILE; player.y = ty * TILE;
+        player.fromX = player.x; player.fromY = player.y;
+        player.toX = player.x; player.toY = player.y;
+        player.dir = dir; player.moving = false;
+        pathQueue = []; pendingPOI = null;
+      }
+
+      const gbShell = document.querySelector('.gb-shell')!;
+      const quickBar = document.getElementById('quickBar')!;
+      function placeQuickBar() {
+        if (window.innerWidth <= 720) {
+          if (quickBar.parentElement !== screenWrap) screenWrap.appendChild(quickBar);
+        } else {
+          if (quickBar.parentElement !== gbShell) gbShell.appendChild(quickBar);
+        }
+      }
+      window.addEventListener('resize', placeQuickBar);
+
+      const fadeVeil = document.getElementById('fadeVeil')!;
+      const exitTownBtn = document.getElementById('exitTownBtn')!;
+      const locationBadge = document.getElementById('locationBadge')!;
+      const btnA = document.getElementById('btnA')!;
+
+      function enterHouse(poi: POI, instant = false) {
+        if (transitioning) return;
+        closeDialogue();
+        returnPos = { tx: poi.doorX, ty: poi.doorY };
+        const doSwitch = () => {
+          scene = 'interior';
+          activeProject = poi.payload;
+          visitedHouses.add(activeProject.id);
+          badgesPill.textContent = `★ ${visitedHouses.size}/${(data.projects || []).length}`;
+          buildInterior(activeProject);
+          setPlayerTile(8, 9, 'up');
+          exitTownBtn.classList.remove('hidden');
+          locationBadge.textContent = `${activeProject.label} (INTERIOR)`;
+          audio.setTrack('interior');
+          renderQuickBar();
+        };
+
+        if (instant) { doSwitch(); return; }
+        transitioning = true;
+        audio.playDoor(true);
+        fadeVeil.classList.add('active');
+        setTimeout(() => {
+          doSwitch();
+          fadeVeil.classList.remove('active');
+          transitioning = false;
+        }, 160);
+      }
+
+      function switchFloor(targetFloor: '1F' | 'B1F') {
+        if (transitioning || !activeProject) return;
+        closeDialogue();
+        transitioning = true;
+        audio.playDoor(targetFloor === 'B1F');
+        fadeVeil.classList.add('active');
+        setTimeout(() => {
+          buildInterior(activeProject, targetFloor);
+          if (targetFloor === 'B1F') {
+            setPlayerTile(8, 9, 'up');
+            locationBadge.textContent = `${activeProject.label} (B1F)`;
+          } else {
+            setPlayerTile(14, 4, 'down');
+            locationBadge.textContent = `${activeProject.label} (1F)`;
+          }
+          renderQuickBar();
+          fadeVeil.classList.remove('active');
+          transitioning = false;
+        }, 160);
+      }
+
+      function exitToTown() {
+        if (transitioning || scene === 'town') return;
+        closeDialogue();
+        transitioning = true;
+        audio.playDoor(false);
+        fadeVeil.classList.add('active');
+        setTimeout(() => {
+          scene = 'town';
+          activeProject = null;
+          setPlayerTile(returnPos.tx, returnPos.ty, 'down');
+          exitTownBtn.classList.add('hidden');
+          locationBadge.textContent = 'GIANV TOWN';
+          audio.setTrack('town');
+          renderQuickBar();
+          fadeVeil.classList.remove('active');
+          transitioning = false;
+        }, 160);
+      }
+
+      exitTownBtn.addEventListener('click', exitToTown);
+
+      function findPath(sx: number, sy: number, gx: number, gy: number) {
+        if (!isWalkable(gx, gy)) return [];
+        const q = [{ x: sx, y: sy }];
+        const prev = new Map<string, string | null>();
+        prev.set(`${sx},${sy}`, null);
+        const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+        while (q.length) {
+          const cur = q.shift()!;
+          if (cur.x === gx && cur.y === gy) break;
+          for (const [dx, dy] of dirs) {
+            const nx = cur.x + dx;
+            const ny = cur.y + dy;
+            const k = `${nx},${ny}`;
+            if (isWalkable(nx, ny) && !prev.has(k)) {
+              prev.set(k, `${cur.x},${cur.y}`);
+              q.push({ x: nx, y: ny });
+            }
+          }
+        }
+        const goalKey = `${gx},${gy}`;
+        if (!prev.has(goalKey)) return [];
+        const out: { tx: number; ty: number }[] = [];
+        let curr: string | null = goalKey;
+        while (curr && curr !== `${sx},${sy}`) {
+          const [x, y] = curr.split(',').map(Number);
+          out.unshift({ tx: x, ty: y });
+          curr = prev.get(curr) ?? null;
+        }
+        return out;
+      }
+
+      function getNearbyPOI(): POI | null {
+        const offsets = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+        const [dx, dy] = offsets[player.dir];
+        const fx = player.tx + dx;
+        const fy = player.ty + dy;
+
+        for (const p of currentPOIs()) {
+          if (p.kind === 'exit') continue;
+          if (player.tx === p.doorX && player.ty === p.doorY) return p;
+          if (fx >= p.tx && fx < p.tx + p.w && fy >= p.ty && fy < p.ty + p.h) return p;
+        }
+        return null;
+      }
+
+      const dlgEl = document.getElementById('dialogue')!;
+      const dlgTitle = document.getElementById('dlgTitle')!;
+      const dlgContent = document.getElementById('dlgContent')!;
+      const promptPill = document.getElementById('promptPill')!;
+
+      function interactPOI(poi: POI) {
+        if (poi.kind === 'house') { enterHouse(poi); return; }
+        if (poi.kind === 'exit') { exitToTown(); return; }
+        if (poi.kind === 'stairs') { switchFloor(poi.payload.toFloor); return; }
+        openDialogue(poi);
+      }
+
+      function openDialogue(poi: POI) {
+        lastFocusedEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        dialogueOpen = true;
+        currentOpenPOI = poi;
+        pathQueue = [];
+        pendingPOI = null;
+        audio.beep(880, 0.07);
+        renderDialogueContent(poi);
+        dlgEl.classList.add('open');
+        const closeBtn = document.getElementById('dlgClose');
+        closeBtn?.focus({ preventScroll: true });
+      }
+
+      function renderDialogueContent(poi: POI) {
+        const lang = getLang();
+        dlgTitle.textContent = t(poi.title);
+
+        if (poi.kind === 'station') {
+          showcaseWrap.classList.add('visible');
+          const { type, proj } = poi.payload;
+          const writeupLabel = lang === 'es' ? 'VER ARTÍCULO COMPLETO →' : 'OPEN FULL WRITEUP →';
+          const liveBtn = proj.liveUrl
+            ? `<a class="dialogue-link alt" href="${proj.liveUrl}" target="_blank" rel="noreferrer">LIVE SITE ↗</a>`
+            : '';
+          if (type === 'basement') {
+            const lis = (poi.payload.station.bullets || []).map((i: any) => `<li>${t(i)}</li>`).join('');
+            dlgContent.innerHTML = `
+              <ul class="dialogue-list">${lis}</ul>
+              <div class="dialogue-actions">
+                <a class="dialogue-link" href="${proj.url}">${writeupLabel}</a>
+              </div>
+            `;
+          } else if (type === 'impact') {
+            const lis = (proj.impact || []).map((i: any) => `<li>${t(i)}</li>`).join('');
+            dlgContent.innerHTML = `
+              <p class="dialogue-body"><strong>${t(proj.role)}</strong> (${proj.year})</p>
+              <ul class="dialogue-list">${lis}</ul>
+              <div class="dialogue-actions">
+                <a class="dialogue-link" href="${proj.url}">${writeupLabel}</a>
+                ${liveBtn}
+              </div>
+            `;
+          } else if (type === 'arch') {
+            const lis = (proj.architecture || []).map((i: any) => `<li>${t(i)}</li>`).join('');
+            dlgContent.innerHTML = `
+              <p class="dialogue-body">${t(proj.tagline)}</p>
+              <ul class="dialogue-list">${lis}</ul>
+              <div class="dialogue-actions">
+                <a class="dialogue-link" href="${proj.url}">${writeupLabel}</a>
+                ${liveBtn}
+              </div>
+            `;
+          } else {
+            const tagsHtml = (proj.stack || [])
+              .map((s: string) => `<span class="dialogue-tag">${s}</span>`)
+              .join('');
+            const stackIntro =
+              lang === 'es'
+                ? 'Herramientas y pilares técnicos principales:'
+                : 'Core technologies & delivery building blocks:';
+            dlgContent.innerHTML = `
+              <p class="dialogue-body">${stackIntro}</p>
+              <div class="dialogue-tags">${tagsHtml}</div>
+              <div class="dialogue-actions">
+                <a class="dialogue-link" href="${proj.url}">${writeupLabel}</a>
+                ${liveBtn}
+              </div>
+            `;
+          }
+        } else {
+          showcaseWrap.classList.remove('visible');
+          if (poi.kind === 'notes') {
+            const items = (poi.payload || [])
+              .map(
+                (n: any) =>
+                  `<li><a href="${n.url}">${t(n.title)}</a> <span style="font-size:0.75rem;opacity:.7">(${n.date})</span></li>`
+              )
+              .join('');
+            dlgContent.innerHTML = `
+              <p class="dialogue-body">${
+                lang === 'es'
+                  ? 'Notas técnicas y aprendizajes (cargados desde Markdown):'
+                  : 'Field notes & engineering logs (loaded from Markdown):'
+              }</p>
+              <ul class="dialogue-notes">${items}</ul>
+              <div class="dialogue-actions">
+                <a class="dialogue-link" href="/#notes">${lang === 'es' ? 'TODAS LAS NOTAS →' : 'ALL NOTES →'}</a>
+              </div>
+            `;
+          } else if (poi.payload?.note) {
+            const p = poi.payload.proj;
+            const liveBtn = p.liveUrl
+              ? `<a class="dialogue-link alt" href="${p.liveUrl}" target="_blank" rel="noreferrer">LIVE SITE ↗</a>`
+              : '';
+            dlgContent.innerHTML = `
+              <p class="dialogue-body">“${t(poi.payload.note)}”</p>
+              <div class="dialogue-actions">
+                <a class="dialogue-link" href="${p.url}">${lang === 'es' ? 'VER ARTÍCULO COMPLETO →' : 'OPEN FULL WRITEUP →'}</a>
+                ${liveBtn}
+              </div>
+            `;
+          } else {
+            dlgContent.innerHTML = `
+              <p class="dialogue-body">${
+                lang === 'es'
+                  ? '¡Bienvenido a <strong>gianv.com</strong>! Camina o toca cualquier edificio para <strong>entrar a su interior</strong> y explorar escenas animadas de impacto, arquitectura y stack.'
+                  : 'Welcome to <strong>gianv.com</strong>! Walk or tap any building to <strong>step inside</strong> and explore animated impact, architecture, and stack scenes.'
+              }</p>
+              <div class="dialogue-actions">
+                <a class="dialogue-link" href="/">${lang === 'es' ? 'VISTA CLÁSICA' : 'CLASSIC VIEW'}</a>
+              </div>
+            `;
+          }
+        }
+      }
+
+      function closeDialogue() {
+        if (!dialogueOpen) return;
+        dialogueOpen = false;
+        currentOpenPOI = null;
+        dlgEl.classList.remove('open');
+        showcaseWrap.classList.remove('visible');
+        audio.beep(440, 0.05);
+        if (lastFocusedEl && lastFocusedEl.isConnected) {
+          lastFocusedEl.focus({ preventScroll: true });
+        }
+        lastFocusedEl = null;
+      }
+
+      document.getElementById('dlgClose')!.addEventListener('click', closeDialogue);
+
+      function renderQuickBar() {
+        const lang = getLang();
+        quickBar.innerHTML = '';
+        if (scene === 'town') {
+          townPOIs.forEach((poi) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'quick-pill';
+            btn.textContent = poi.kind === 'house' ? `⌂ ${poi.label}` : `→ ${poi.label}`;
+            btn.addEventListener('click', () => {
+              closeDialogue();
+              const p = findPath(player.tx, player.ty, poi.doorX, poi.doorY);
+              if (p.length) { pathQueue = p; pendingPOI = poi; }
+              else interactPOI(poi);
+            });
+            quickBar.appendChild(btn);
+          });
+        } else {
+          interiorPOIs
+            .filter((p) => p.kind === 'station' || p.kind === 'stairs')
+            .forEach((poi) => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'quick-pill';
+              btn.textContent = poi.kind === 'stairs' ? poi.label : `→ ${poi.label}`;
+              btn.addEventListener('click', () => {
+                closeDialogue();
+                if (poi.kind === 'stairs') {
+                  switchFloor(poi.payload.toFloor);
+                  return;
+                }
+                const p = findPath(player.tx, player.ty, poi.doorX, poi.doorY);
+                if (p.length) { pathQueue = p; pendingPOI = poi; }
+                else interactPOI(poi);
+              });
+              quickBar.appendChild(btn);
+            });
+
+          if (activeProject) {
+            const link = document.createElement('a');
+            link.className = 'quick-pill';
+            link.href = activeProject.url;
+            link.textContent = lang === 'es' ? 'ARTÍCULO →' : 'WRITEUP →';
+            quickBar.appendChild(link);
+          }
+
+          const exitBtn = document.createElement('button');
+          exitBtn.type = 'button';
+          exitBtn.className = 'quick-pill exit';
+          exitBtn.textContent = lang === 'es' ? '← SALIR' : '← EXIT';
+          exitBtn.addEventListener('click', exitToTown);
+          quickBar.appendChild(exitBtn);
+        }
+      }
+
+      // Keyboard
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'escape') {
+          if (dialogueOpen) closeDialogue();
+          else if (scene === 'interior') exitToTown();
+          return;
+        }
+        if (k === ' ' || k === 'enter' || k === 'e') {
+          if (dialogueOpen) {
+            if ((k === 'enter' || k === ' ') && dlgEl.contains(document.activeElement)) {
+              return;
+            }
+            closeDialogue();
+          } else {
+            const poi = getNearbyPOI();
+            if (poi) interactPOI(poi);
+          }
+          e.preventDefault();
+          return;
+        }
+        if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) {
+          e.preventDefault();
+          if (dialogueOpen) closeDialogue();
+          pathQueue = []; pendingPOI = null;
+          keysDown.add(k);
+        }
+      });
+      window.addEventListener('keyup', (e) => keysDown.delete(e.key.toLowerCase()));
+
+      // Pointer
+      canvas.addEventListener('pointerdown', (e) => {
+        if (transitioning) return;
+        keysDown.clear();
+        if (dialogueOpen) { closeDialogue(); return; }
+        const rect = canvas.getBoundingClientRect();
+        const cx = ((e.clientX - rect.left) / rect.width) * canvas.width;
+        const cy = ((e.clientY - rect.top) / rect.height) * canvas.height;
+        const worldX = cx / camZoom + camX;
+        const worldY = cy / camZoom + camY;
+        const tx = Math.floor(worldX / TILE);
+        const ty = Math.floor(worldY / TILE);
+
+        const clickedPOI = currentPOIs().find(
+          (p) => tx >= p.tx && tx < p.tx + p.w && ty >= p.ty && ty < p.ty + p.h
+        );
+        if (clickedPOI) {
+          if (player.tx === clickedPOI.doorX && player.ty === clickedPOI.doorY) interactPOI(clickedPOI);
+          else {
+            pathQueue = findPath(player.tx, player.ty, clickedPOI.doorX, clickedPOI.doorY);
+            pendingPOI = clickedPOI;
+            targetReticle = { tx: clickedPOI.doorX, ty: clickedPOI.doorY, ttl: 28 };
+            audio.beep(520, 0.04);
+          }
+          return;
+        }
+
+        if (isWalkable(tx, ty)) {
+          pathQueue = findPath(player.tx, player.ty, tx, ty);
+          pendingPOI = null;
+          targetReticle = { tx, ty, ttl: 28 };
+          audio.beep(520, 0.04);
+        }
+      });
+
+      // Mobile D-pad: immediate 1-tile step on tap + continuous walk while held!
+      const dirSteps: Record<string, { dx: number; dy: number; dir: typeof player.dir; key: string }> = {
+        up:    { dx: 0,  dy: -1, dir: 'up',    key: 'arrowup' },
+        down:  { dx: 0,  dy: 1,  dir: 'down',  key: 'arrowdown' },
+        left:  { dx: -1, dy: 0,  dir: 'left',  key: 'arrowleft' },
+        right: { dx: 1,  dy: 0,  dir: 'right', key: 'arrowright' },
+      };
+
+      let dpadPointerId: number | null = null;
+      let activeDpadKey: string | null = null;
+
+      function releaseDpad(pointerId?: number) {
+        if (pointerId !== undefined && dpadPointerId !== pointerId) return;
+        if (activeDpadKey) {
+          keysDown.delete(activeDpadKey);
+          activeDpadKey = null;
+        }
+        dpadPointerId = null;
+      }
+
+      document.querySelectorAll<HTMLButtonElement>('.dpad button').forEach((btn) => {
+        const spec = dirSteps[btn.dataset.dir!];
+        if (!spec) return;
+
+        const startMove = (e: PointerEvent) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (transitioning) return;
+          if (dialogueOpen) closeDialogue();
+          pathQueue = [];
+          pendingPOI = null;
+          if (activeDpadKey) keysDown.delete(activeDpadKey);
+          dpadPointerId = e.pointerId;
+          activeDpadKey = spec.key;
+          keysDown.add(spec.key);
+          try { btn.setPointerCapture(e.pointerId); } catch {}
+          // Execute 1 step immediately so quick taps always move even if release happens before next frame!
+          if (!player.moving) {
+            tryStartStep(spec.dx, spec.dy, spec.dir);
+          }
+        };
+
+        const stopMove = (e: PointerEvent) => {
+          if (e.pointerId !== dpadPointerId) return;
+          e.preventDefault();
+          releaseDpad(e.pointerId);
+        };
+
+        btn.addEventListener('pointerdown', startMove, { passive: false });
+        btn.addEventListener('pointerup', stopMove, { passive: false });
+        btn.addEventListener('pointercancel', stopMove, { passive: false });
+        btn.addEventListener('lostpointercapture', stopMove);
+      });
+
+      window.addEventListener('pointerup', (e: PointerEvent) => releaseDpad(e.pointerId));
+      window.addEventListener('pointercancel', (e: PointerEvent) => releaseDpad(e.pointerId));
+      window.addEventListener('blur', () => {
+        releaseDpad();
+        keysDown.clear();
+      });
+
+      btnA.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (dialogueOpen) closeDialogue();
+        else { const poi = getNearbyPOI(); if (poi) interactPOI(poi); }
+      });
+      document.getElementById('btnB')!.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (dialogueOpen) closeDialogue();
+        else if (scene === 'interior') exitToTown();
+      });
+
+      // HUD Toggles
+      document.getElementById('langBtn')!.addEventListener('click', () => {
+        const next: Lang = getLang() === 'es' ? 'en' : 'es';
+        document.documentElement.dataset.lang = next;
+        document.documentElement.lang = next;
+        localStorage.setItem('gianv_lang', next);
+        renderQuickBar();
+        if (dialogueOpen && currentOpenPOI) renderDialogueContent(currentOpenPOI);
+      });
+
+      const paletteBtn = document.getElementById('paletteBtn')!;
+      paletteBtn.addEventListener('click', () => {
+        paletteKey = paletteKey === 'dmg' ? 'gbc' : 'dmg';
+        paletteBtn.textContent = PALETTES[paletteKey].name;
+        audio.beep(740, 0.05);
+      });
+
+      const audioBtn = document.getElementById('audioBtn')!;
+      audioBtn.addEventListener('click', () => {
+        const on = audio.toggle();
+        audioBtn.textContent = on ? '♪ ON' : '♪ OFF';
+      });
+
+      function tryStartStep(dx: number, dy: number, dir: typeof player.dir) {
+        player.dir = dir;
+        const nx = player.tx + dx;
+        const ny = player.ty + dy;
+        if (!isWalkable(nx, ny)) return false;
+        player.moving = true;
+        player.fromX = player.tx * TILE;
+        player.fromY = player.ty * TILE;
+        player.tx = nx;
+        player.ty = ny;
+        player.toX = nx * TILE;
+        player.toY = ny * TILE;
+        player.moveT = 0;
+        player.stepFrame = (player.stepFrame + 1) % 2;
+        return true;
+      }
+
+      let tick = 0;
+      function update(step: number) {
+        tick += step;
+        if (targetReticle) {
+          targetReticle.ttl -= step;
+          if (targetReticle.ttl <= 0) targetReticle = null;
+        }
+        if (transitioning) return;
+
+        if (player.moving) {
+          player.moveT += 0.15 * step;
+          if (player.moveT >= 1) {
+            player.x = player.toX;
+            player.y = player.toY;
+            player.moving = false;
+
+            if (scene === 'interior' && interiorMap[player.ty][player.tx] === 13) {
+              exitToTown();
+              return;
+            }
+            if (scene === 'interior' && interiorMap[player.ty][player.tx] === 17) {
+              switchFloor(floor === '1F' ? 'B1F' : '1F');
+              return;
+            }
+            if (pathQueue.length === 0 && pendingPOI) {
+              const poi = pendingPOI;
+              pendingPOI = null;
+              interactPOI(poi);
+            }
+          } else {
+            player.x = player.fromX + (player.toX - player.fromX) * player.moveT;
+            player.y = player.fromY + (player.toY - player.fromY) * player.moveT;
+          }
+        } else if (!dialogueOpen) {
+          if (keysDown.has('arrowup') || keysDown.has('w')) tryStartStep(0, -1, 'up');
+          else if (keysDown.has('arrowdown') || keysDown.has('s')) tryStartStep(0, 1, 'down');
+          else if (keysDown.has('arrowleft') || keysDown.has('a')) tryStartStep(-1, 0, 'left');
+          else if (keysDown.has('arrowright') || keysDown.has('d')) tryStartStep(1, 0, 'right');
+          else if (pathQueue.length > 0) {
+            const next = pathQueue.shift()!;
+            const dx = next.tx - player.tx;
+            const dy = next.ty - player.ty;
+            const dir = dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up';
+            tryStartStep(dx, dy, dir);
+          }
+        }
+
+        if (isMobileMode) {
+          const viewW = canvas.width / camZoom;
+          const viewH = canvas.height / camZoom;
+          const targetX = player.x + TILE / 2 - viewW / 2;
+          const targetY = player.y + TILE / 2 - viewH / 2;
+          camX = viewW >= WORLD_W ? (WORLD_W - viewW) / 2 : Math.max(0, Math.min(WORLD_W - viewW, targetX));
+          camY = viewH >= WORLD_H ? (WORLD_H - viewH) / 2 : Math.max(0, Math.min(WORLD_H - viewH, targetY));
+        }
+
+        const near = !dialogueOpen ? getNearbyPOI() : null;
+        if (near) {
+          const verb =
+            near.kind === 'house'
+              ? getLang() === 'es' ? 'ENTRAR' : 'ENTER'
+              : getLang() === 'es' ? 'VER' : 'INSPECT';
+          promptPill.textContent = isMobileMode
+            ? `[A] ${verb}: ${near.label}`
+            : `[SPACE / A] ${verb}: ${near.label}`;
+          promptPill.classList.add('visible');
+          btnA.classList.add('ready');
+        } else {
+          promptPill.classList.remove('visible');
+          btnA.classList.remove('ready');
+        }
+      }
+
+      function drawTown(P: typeof PALETTES.dmg) {
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const x = c * TILE;
+            const y = r * TILE;
+            const tile = townMap[r][c];
+            ctx.fillStyle = (r + c) % 2 === 0 ? P.grass1 : P.grass2;
+            ctx.fillRect(x, y, TILE, TILE);
+
+            if (tile === 1) {
+              ctx.fillStyle = P.path;
+              ctx.fillRect(x, y, TILE, TILE);
+              ctx.fillStyle = P.pathEdge;
+              ctx.fillRect(x + 4, y + 6, 4, 2);
+              ctx.fillRect(x + 18, y + 20, 5, 2);
+            } else if (tile === 3) {
+              ctx.fillStyle = P.water1;
+              ctx.fillRect(x, y, TILE, TILE);
+              ctx.fillStyle = P.water2;
+              const wave = Math.floor(tick / 24) % 2 === 0 ? 4 : 10;
+              ctx.fillRect(x + wave, y + 8, 10, 3);
+              ctx.fillRect(x + 16 - wave, y + 20, 10, 3);
+            } else if (tile === 4) {
+              ctx.fillStyle = P.treeMid;
+              ctx.fillRect(x + 10, y + 14, 4, 8);
+              ctx.fillRect(x + 20, y + 12, 4, 8);
+              ctx.fillStyle = P.wall;
+              ctx.fillRect(x + 8, y + 10, 8, 6);
+              ctx.fillRect(x + 18, y + 8, 8, 6);
+            } else if (tile === 2) {
+              ctx.fillStyle = P.treeDark;
+              ctx.fillRect(x + 6, y + 4, 20, 22);
+              ctx.fillStyle = P.treeMid;
+              ctx.fillRect(x + 8, y + 6, 16, 12);
+              ctx.fillRect(x + 12, y + 22, 8, 8);
+            }
+          }
+        }
+
+        for (const poi of townPOIs) {
+          const x = poi.tx * TILE;
+          const y = poi.ty * TILE;
+          if (poi.kind === 'house') {
+            const w = poi.w * TILE;
+            const h = poi.h * TILE;
+            const roofColor =
+              poi.payload?.theme === 'hq'
+                ? P.finanzen
+                : poi.payload?.theme === 'career'
+                  ? P.prop2
+                  : P.roof;
+            ctx.fillStyle = roofColor;
+            ctx.fillRect(x + 2, y + 4, w - 4, 34);
+            ctx.fillStyle = P.wall;
+            ctx.fillRect(x + 6, y + 38, w - 12, h - 40);
+            ctx.strokeStyle = roofColor;
+            ctx.lineWidth = 3;
+            ctx.strokeRect(x + 6, y + 38, w - 12, h - 40);
+            ctx.fillStyle = P.door;
+            ctx.fillRect(x + 14, y + 48, 16, 14);
+            ctx.fillRect(x + w - 30, y + 48, 16, 14);
+            ctx.fillRect(x + w / 2 - 10, y + h - 26, 20, 24);
+            ctx.fillStyle = P.labelBg;
+            ctx.fillRect(x + 4, y + 12, w - 8, 18);
+            ctx.fillStyle = P.labelFg;
+            ctx.font = 'bold 9px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(poi.label, x + w / 2, y + 24);
+          } else {
+            ctx.fillStyle = P.sign;
+            ctx.fillRect(x + 4, y + 4, 24, 18);
+            ctx.fillRect(x + 13, y + 22, 6, 8);
+            ctx.fillStyle = P.wall;
+            ctx.fillRect(x + 7, y + 8, 18, 3);
+            ctx.fillRect(x + 7, y + 14, 14, 3);
+          }
+        }
+      }
+
+      // Draw themed decorative props on left (col 2, rows 7-8) and right (col 15, rows 7-8) inside each house
+      function drawThemedProps(P: typeof PALETTES.dmg, theme: string) {
+        const lx = 2 * TILE;
+        const rx = 15 * TILE;
+        const y = 7 * TILE;
+        const blink = Math.floor(tick / 18) % 2 === 0;
+
+        if (theme === 'hq') {
+          // Finanzen HQ: Orange Bar-Chart Kiosk (left) + Golden 4.8K Trophy Pedestal (right)
+          ctx.fillStyle = P.desk;
+          ctx.fillRect(lx + 2, y + 4, 28, 54);
+          ctx.fillStyle = P.wall;
+          ctx.fillRect(lx + 5, y + 8, 22, 26);
+          ctx.fillStyle = P.finanzen;
+          ctx.fillRect(lx + 8, y + 24, 4, 8);
+          ctx.fillRect(lx + 14, y + 18, 4, 14);
+          ctx.fillRect(lx + 20, y + 12 + (blink ? 0 : 2), 4, 20 - (blink ? 0 : 2));
+
+          ctx.fillStyle = P.desk;
+          ctx.fillRect(rx + 4, y + 28, 24, 30);
+          ctx.fillStyle = P.prop2; // Gold trophy
+          ctx.fillRect(rx + 9, y + 10, 14, 12);
+          ctx.fillRect(rx + 13, y + 22, 6, 6);
+        } else if (theme === 'lab') {
+          // Infra Lab: Server Rack with blinking LEDs (left) + Mesh Antenna & Shield (right)
+          [lx, rx].forEach((bx, side) => {
+            ctx.fillStyle = P.roomTrim;
+            ctx.fillRect(bx + 3, y + 2, 26, 58);
+            for (let i = 0; i < 4; i++) {
+              ctx.fillStyle = P.roomWall;
+              ctx.fillRect(bx + 6, y + 6 + i * 13, 20, 9);
+              ctx.fillStyle = (i + (blink ? 1 : 0) + side) % 2 === 0 ? P.screen : P.prop2;
+              ctx.fillRect(bx + 8, y + 9 + i * 13, 4, 3);
+            }
+          });
+        } else if (theme === 'studio') {
+          // Fitness AI: Yoga Mat + Pixel Dumbbells (left) + ERP/Bot Rack (right)
+          ctx.fillStyle = P.prop1;
+          ctx.fillRect(lx + 4, y + 4, 24, 54);
+          ctx.fillStyle = P.desk;
+          ctx.fillRect(lx + 8, y + 16, 16, 4);
+          ctx.fillRect(lx + 6, y + 12, 4, 12);
+          ctx.fillRect(lx + 22, y + 12, 4, 12);
+
+          ctx.fillStyle = P.roomTrim;
+          ctx.fillRect(rx + 4, y + 6, 24, 50);
+          ctx.fillStyle = blink ? P.screen : P.prop1;
+          ctx.fillRect(rx + 8, y + 12, 16, 12);
+        } else {
+          // Pay Agent Tower: State Machine Console (left) + Transaction Server (right)
+          ctx.fillStyle = P.roomTrim;
+          ctx.fillRect(lx + 3, y + 4, 26, 54);
+          ctx.fillStyle = P.screen;
+          ctx.fillRect(lx + 7, y + 10, 18, 14);
+          ctx.fillStyle = blink ? P.prop2 : P.prop1;
+          ctx.fillRect(lx + 9, y + 32, 6, 6);
+          ctx.fillRect(lx + 18, y + 32, 6, 6);
+
+          ctx.fillStyle = P.roomTrim;
+          ctx.fillRect(rx + 3, y + 4, 26, 54);
+          ctx.fillStyle = blink ? P.screen : P.prop2;
+          ctx.fillRect(rx + 8, y + 12, 16, 4);
+          ctx.fillRect(rx + 8, y + 22, 16, 4);
+          ctx.fillRect(rx + 8, y + 32, 16, 4);
+        }
+      }
+
+      function drawInterior(P: typeof PALETTES.dmg) {
+        ctx.fillStyle = P.roomTrim;
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const x = c * TILE;
+            const y = r * TILE;
+            const tile = interiorMap[r][c];
+            if (tile === 10 || tile === 12 || tile === 14 || tile === 15 || tile === 16 || tile === 17) {
+              ctx.fillStyle = (r + c) % 2 === 0 ? P.floor1 : P.floor2;
+              ctx.fillRect(x, y, TILE, TILE);
+              if (tile === 17) {
+                // Pixel Pokémon stairs
+                ctx.fillStyle = P.roomTrim;
+                ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+                ctx.fillStyle = P.prop2;
+                for (let stepI = 0; stepI < 4; stepI++) {
+                  ctx.fillRect(x + 5, y + 5 + stepI * 6, TILE - 10, 3);
+                }
+              }
+            } else if (tile === 13) {
+              ctx.fillStyle = P.rug;
+              ctx.fillRect(x, y, TILE, TILE);
+              ctx.fillStyle = P.rugAccent;
+              ctx.fillRect(x + 4, y + 4, TILE - 8, 3);
+              ctx.fillRect(x + 4, y + TILE - 7, TILE - 8, 3);
+            } else if (r === 1 || r === 2) {
+              if (c >= 2 && c <= COLS - 3) {
+                ctx.fillStyle = r === 1 ? P.roomTrim : P.roomWall;
+                ctx.fillRect(x, y, TILE, TILE);
+              }
+            }
+          }
+        }
+
+        // Back-wall pixel windows (left & right of banner)
+        [2, 14].forEach((wc) => {
+          const wx = wc * TILE + 6;
+          const wy = TILE * 1 + 14;
+          ctx.fillStyle = P.roomTrim;
+          ctx.fillRect(wx - 2, wy - 2, 52, 28);
+          ctx.fillStyle = P.water2;
+          ctx.fillRect(wx, wy, 48, 24);
+          ctx.fillStyle = P.roomTrim;
+          ctx.fillRect(wx + 23, wy, 2, 24);
+          ctx.fillRect(wx, wy + 11, 48, 2);
+        });
+
+        // Cozy woven central rug (cols 5..12, rows 6..8)
+        const rugAccent =
+          activeProject?.theme === 'hq'
+            ? P.finanzen
+            : activeProject?.theme === 'studio'
+              ? P.prop1
+              : P.screen;
+        ctx.fillStyle = P.roomWall;
+        ctx.fillRect(TILE * 5 + 4, TILE * 6 + 6, TILE * 8 - 8, TILE * 3 - 12);
+        ctx.strokeStyle = rugAccent;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(TILE * 5 + 8, TILE * 6 + 10, TILE * 8 - 16, TILE * 3 - 20);
+        // Subtle center emblem on rug
+        ctx.fillStyle = rugAccent;
+        ctx.fillRect(TILE * 9 - 8, TILE * 7 + 12, 16, 8);
+
+        // Corner potted plants (col 2, row 3 and col 15, row 3)
+        [2, 15].forEach((pc) => {
+          const px = pc * TILE;
+          const py = 3 * TILE;
+          ctx.fillStyle = P.door; // clay pot
+          ctx.fillRect(px + 9, py + 18, 14, 11);
+          ctx.fillStyle = P.treeMid; // leaves
+          ctx.fillRect(px + 6, py + 6, 20, 13);
+          ctx.fillStyle = P.treeDark;
+          ctx.fillRect(px + 10, py + 4, 12, 6);
+        });
+
+        // Bottom bookshelves / desks (cols 3..4 & 13..14, row 10)
+        [3, 13].forEach((bc) => {
+          const bx = bc * TILE;
+          const by = 10 * TILE;
+          ctx.fillStyle = P.desk;
+          ctx.fillRect(bx + 2, by + 4, TILE * 2 - 4, 24);
+          ctx.fillStyle = P.wall;
+          ctx.fillRect(bx + 6, by + 8, 10, 6);
+          ctx.fillStyle = rugAccent;
+          ctx.fillRect(bx + 20, by + 8, 14, 6);
+          ctx.fillStyle = P.prop2;
+          ctx.fillRect(bx + 38, by + 8, 18, 6);
+        });
+
+        // Interactive Dev-Note NPC at col 13, row 7 (1F only)
+        if (floor === '1F') {
+          const nx = 13 * TILE;
+          const ny = 7 * TILE;
+          const npcBob = Math.floor(tick / 28) % 2 === 0 ? 0 : -1;
+          ctx.fillStyle = 'rgba(0,0,0,0.22)';
+          ctx.fillRect(nx + 6, ny + 24, 20, 6);
+          ctx.fillStyle = rugAccent;
+          ctx.fillRect(nx + 8, ny + 14 + npcBob, 16, 12);
+          ctx.fillStyle = P.player2;
+          ctx.fillRect(nx + 8, ny + 4 + npcBob, 16, 11);
+          ctx.fillStyle = P.roomTrim;
+          ctx.fillRect(nx + 10, ny + 9 + npcBob, 2, 3);
+          ctx.fillRect(nx + 18, ny + 9 + npcBob, 2, 3);
+          // Floating "?" bubble
+          ctx.fillStyle = P.labelBg;
+          ctx.fillRect(nx + 10, ny - 13 + npcBob, 12, 12);
+          ctx.fillStyle = P.labelFg;
+          ctx.font = 'bold 9px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('?', nx + 16, ny - 4 + npcBob);
+        }
+
+        if (activeProject) {
+          const borderCol = activeProject.theme === 'hq' ? P.finanzen : P.screen;
+          ctx.fillStyle = P.labelBg;
+          ctx.fillRect(TILE * 4, TILE * 1 + 10, TILE * 10, 32);
+          ctx.strokeStyle = borderCol;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(TILE * 4, TILE * 1 + 10, TILE * 10, 32);
+          ctx.fillStyle = P.labelFg;
+          ctx.font = 'bold 12px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(
+            floor === 'B1F' && activeProject.basement
+              ? activeProject.basement.label
+              : `${activeProject.label} · ${activeProject.year}`,
+            WORLD_W / 2,
+            TILE * 1 + 30
+          );
+
+          drawThemedProps(P, activeProject.theme);
+        }
+
+        for (const poi of interiorPOIs) {
+          if (poi.kind !== 'station') continue;
+          const x = poi.tx * TILE;
+          const y = poi.ty * TILE;
+          const w = poi.w * TILE;
+          const h = poi.h * TILE;
+
+          ctx.fillStyle = P.desk;
+          ctx.fillRect(x + 2, y + 4, w - 4, h - 4);
+          const blink = Math.floor(tick / 30) % 2 === 0;
+          ctx.fillStyle = activeProject?.theme === 'hq' ? P.finanzen : P.screen;
+          ctx.fillRect(x + 8, y + 8, w - 16, 12);
+          if (blink) {
+            ctx.fillStyle = P.desk;
+            ctx.fillRect(x + 12, y + 12, 8, 3);
+            ctx.fillRect(x + 24, y + 12, 16, 3);
+          }
+          ctx.fillStyle = P.labelBg;
+          ctx.fillRect(x + 2, y - 16, w - 4, 15);
+          ctx.fillStyle = P.labelFg;
+          ctx.font = 'bold 9px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(poi.label, x + w / 2, y - 5);
+        }
+
+        ctx.fillStyle = P.labelFg;
+        ctx.font = 'bold 9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(floor === 'B1F' ? '▲ 1F' : 'EXIT ▼', TILE * 9, TILE * 10 + 19);
+        if (floor === '1F' && activeProject?.basement) {
+          ctx.fillStyle = P.labelBg;
+          ctx.fillRect(TILE * 13 + 12, TILE * 3 - 15, 44, 14);
+          ctx.fillStyle = P.labelFg;
+          ctx.fillText('▼ B1F', TILE * 14 + 2, TILE * 3 - 5);
+        }
+      }
+
+      function drawPlayer(P: typeof PALETTES.dmg) {
+        const px = Math.round(player.x);
+        const py = Math.round(player.y);
+        const bob = player.moving && player.stepFrame === 1 ? -2 : 0;
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.fillRect(px + 6, py + 24, 20, 6);
+        ctx.fillStyle = P.player1;
+        ctx.fillRect(px + 8, py + 14 + bob, 16, 12);
+        ctx.fillStyle = P.player2;
+        ctx.fillRect(px + 8, py + 4 + bob, 16, 11);
+        ctx.fillStyle = P.player1;
+        ctx.fillRect(px + 6, py + 2 + bob, 20, 5);
+        if (player.dir !== 'up') {
+          const ex = player.dir === 'left' ? 9 : player.dir === 'right' ? 15 : 11;
+          ctx.fillRect(px + ex, py + 9 + bob, 2, 3);
+          ctx.fillRect(px + ex + 6, py + 9 + bob, 2, 3);
+        }
+      }
+
+      function draw() {
+        const P = PALETTES[paletteKey];
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = P.roomTrim;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.save();
+        ctx.scale(camZoom, camZoom);
+        ctx.translate(-Math.round(camX), -Math.round(camY));
+
+        if (scene === 'town') drawTown(P);
+        else drawInterior(P);
+
+        if (targetReticle) {
+          ctx.strokeStyle = P.accent;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(
+            targetReticle.tx * TILE + 5,
+            targetReticle.ty * TILE + 5,
+            TILE - 10,
+            TILE - 10
+          );
+        }
+
+        drawPlayer(P);
+        ctx.restore();
+
+        // Animate the Pokémon-battle-style showcase canvas when a station modal is open!
+        if (dialogueOpen && currentOpenPOI?.kind === 'station') {
+          const { type, proj } = currentOpenPOI.payload;
+          drawShowcaseScene(
+            showcaseCtx,
+            showcaseCanvas.width,
+            showcaseCanvas.height,
+            type === 'basement' ? 'baremetal' : proj.theme,
+            type,
+            paletteKey === 'dmg',
+            Math.floor(tick)
+          );
+        }
+      }
+
+      placeQuickBar();
+      syncCanvasSize();
+
+      const enterParam = new URLSearchParams(window.location.search).get('enter');
+      if (enterParam) {
+        const house = townPOIs.find((p) => p.kind === 'house' && p.payload?.id === enterParam);
+        if (house) enterHouse(house, true);
+      }
+      renderQuickBar();
+
+      let lastTime = performance.now();
+      function loop(now: number) {
+        const dt = Math.min(50, Math.max(0, now - lastTime));
+        lastTime = now;
+        const step = dt / (1000 / 60);
+        update(step);
+        draw();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    </script>
+  </body>
+</html>
