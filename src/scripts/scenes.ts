@@ -364,6 +364,101 @@ export function drawShowcaseScene(
   }
 
   if (projectTheme === 'lab') {
+    if (stationType === 'capture') {
+      // --- INFRA LAB CAPTURE: Any Link (Mob/Web) -> Clean + AI Metadata -> Zotero (Self-Owned) ---
+      ctx.fillStyle = C.mid;
+      ctx.fillRect(68, 42, 184, 4);
+      const p1 = 70 + ((tick * 2) % 86);
+      const p2 = 164 + ((tick * 2) % 84);
+      ctx.fillStyle = C.accent;
+      ctx.fillRect(p1, 40, 8, 8);
+      ctx.fillStyle = C.highlight;
+      ctx.fillRect(p2, 40, 8, 8);
+
+      // Left: Any source
+      ctx.fillStyle = C.panel;
+      ctx.fillRect(14, 18, 60, 48);
+      ctx.strokeStyle = C.ink;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(14, 18, 60, 48);
+      ctx.fillStyle = C.ink;
+      ctx.font = 'bold 8px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('ANY LINK', 44, 36);
+      ctx.fillText('MOB · WEB', 44, 52);
+
+      // Center: Capture + Metadata enrichment
+      ctx.fillStyle = C.accent;
+      ctx.fillRect(114, 18, 92, 48);
+      ctx.strokeStyle = C.ink;
+      ctx.strokeRect(114, 18, 92, 48);
+      ctx.fillStyle = C.isDmg ? C.highlight : '#0b140d';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('CAPTURE', 160, 38);
+      ctx.fillText('META + AI', 160, 52);
+
+      // Right: Zotero self-owned library
+      ctx.fillStyle = C.panel;
+      ctx.fillRect(244, 18, 62, 48);
+      ctx.strokeStyle = C.highlight;
+      ctx.strokeRect(244, 18, 62, 48);
+      ctx.fillStyle = C.ink;
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('ZOTERO', 275, 36);
+      ctx.fillText('OWN LIB', 275, 52);
+
+      ctx.fillStyle = C.ink;
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('PORTABLE · NO VENDOR LOCK-IN · $0 EXTRA COST', w / 2, 93);
+      return;
+    }
+
+    if (stationType === 'dns') {
+      // --- INFRA LAB DNS: Git -> Terraform Plan/Apply -> Cloudflare DNSSEC ---
+      ctx.fillStyle = C.mid;
+      ctx.fillRect(68, 42, 184, 4);
+      const p1 = 70 + ((tick * 2) % 86);
+      const p2 = 164 + ((tick * 2) % 84);
+      ctx.fillStyle = C.accent;
+      ctx.fillRect(p1, 40, 8, 8);
+      ctx.fillStyle = C.highlight;
+      ctx.fillRect(p2, 40, 8, 8);
+
+      ctx.fillStyle = C.panel;
+      ctx.fillRect(14, 18, 60, 48);
+      ctx.strokeStyle = C.ink;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(14, 18, 60, 48);
+      ctx.fillStyle = C.ink;
+      ctx.font = 'bold 8px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('GIT', 44, 36);
+      ctx.fillText('RECORDS', 44, 52);
+
+      ctx.fillStyle = C.accent;
+      ctx.fillRect(114, 18, 92, 48);
+      ctx.strokeStyle = C.ink;
+      ctx.strokeRect(114, 18, 92, 48);
+      ctx.fillStyle = C.isDmg ? C.highlight : '#0b140d';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('TERRAFORM', 160, 38);
+      ctx.fillText('PLAN/APPLY', 160, 52);
+
+      ctx.fillStyle = C.panel;
+      ctx.fillRect(244, 18, 62, 48);
+      ctx.strokeStyle = C.highlight;
+      ctx.strokeRect(244, 18, 62, 48);
+      ctx.fillStyle = C.ink;
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('CLOUDFLARE', 275, 36);
+      ctx.fillText('DNSSEC', 275, 52);
+
+      ctx.fillStyle = C.ink;
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('ZERO MANUAL CLICKS · GCS STATE · $11/YR', w / 2, 93);
+      return;
+    }
+
     if (stationType === 'impact') {
       // --- INFRA LAB IMPACT: Personal Devices -> Private Mesh/VPN -> Encrypted Storage & Private Apps ---
       ctx.fillStyle = C.mid;

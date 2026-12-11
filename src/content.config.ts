@@ -48,6 +48,8 @@ const notes = defineCollection({
     summary: bilingualText,
     date: z.coerce.date(),
     tags: z.array(z.string()).default([]),
+    project: z.string().optional(),
+    showcase: z.string().optional(),
   }),
 });
 

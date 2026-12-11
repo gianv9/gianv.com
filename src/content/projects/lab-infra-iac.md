@@ -3,8 +3,8 @@ title:
   en: Lab Infra IaC
   es: Lab Infra IaC
 tagline:
-  en: Personal zero-trust network, encrypted WebDAV storage, and IaC labs (from bare-metal Proxmox + K3s to a low-cost, lift-and-shift personal cloud).
-  es: Red personal zero-trust, almacenamiento WebDAV cifrado y laboratorios IaC (desde bare-metal con Proxmox + K3s hasta una nube personal económica y portable).
+  en: Personal zero-trust network, encrypted WebDAV storage, self-hosted quick-capture workflows, and AI-assisted IaC labs.
+  es: Red personal zero-trust, almacenamiento WebDAV cifrado, flujos propios de captura rápida y laboratorios IaC asistidos por IA.
 year: "2025–2026"
 status: active
 role:
@@ -12,21 +12,23 @@ role:
   es: Laboratorio Personal · IaC, Sysadmin y Ops Asistidas por IA
 stack:
   - Terraform & Ansible
-  - Packer & Proxmox (K3s)
-  - pfSense & WireGuard
-  - Tailscale Mesh & VPN
+  - Tailscale Mesh & Services
   - Encrypted WebDAV
+  - Self-Hosted Workflows (Zotero)
   - Cloudflare DNSSEC
+  - Packer & Proxmox (K3s)
 impact:
   - en: "Connects all personal devices over a private mesh with built-in VPN, private-only hosting, and an encrypted WebDAV storage layer leveraging low-cost cloud durability."
     es: "Conecta todos mis dispositivos en una red privada con VPN integrada, servicios privados y almacenamiento WebDAV cifrado aprovechando el buen precio y durabilidad de la nube."
-  - en: "Pragmatic cost engineering: built full bare-metal (Proxmox + pfSense + K3s) and Nextcloud + backup IaC blueprints, then transitioned to a far cheaper, lower-maintenance setup while keeping all IaC reusable."
-    es: "Ingeniería pragmática de costos: monté blueprints completos en bare-metal (Proxmox + pfSense + K3s) y de Nextcloud + backups en IaC, y luego migré a una arquitectura mucho más económica conservando todo el IaC reutilizable."
+  - en: "Shipped a personal quick-capture & metadata pipeline into Zotero (portable, medium-agnostic, no vendor lock-in) at $0 extra cost by reusing existing lab infrastructure."
+    es: "Construí un flujo propio de captura rápida y enriquecimiento de metadata hacia Zotero (portable, agnóstico al medio y sin vendor lock-in) a $0 de costo extra aprovechando la infraestructura del lab."
+  - en: "Pragmatic cost engineering: built bare-metal (Proxmox + pfSense + K3s), Nextcloud, and temporary K3s GitOps/observability/security sandbox experiments via AI-assisted IaC for hands-on exposure, then tore them down to $0/mo while keeping the code reusable."
+    es: "Ingeniería pragmática de costos: monté en IaC (asistido por IA) blueprints de bare-metal (Proxmox + pfSense + K3s), Nextcloud y un sandbox temporal de K3s con GitOps, observabilidad y seguridad para ganar experiencia práctica, y luego los desmonté a $0/mes conservando el código reutilizable."
 architecture:
-  - en: "Current personal cloud: Terraform versions Tailscale ACL policies (with automated tests) and Cloudflare DNS/DNSSEC, while Ansible handles host provisioning — enabling real lift-and-shift with zero secrets in git."
-    es: "Nube personal actual: Terraform versiona las políticas ACL de Tailscale (con tests automáticos) y DNS/DNSSEC en Cloudflare, y Ansible provisiona hosts — habilitando lift-and-shift real con cero secretos en git."
-  - en: "Prior bare-metal lab (reproducible IaC): dedicated server running Proxmox VE, pfSense + WireGuard VPN, Packer + cloud-init Ubuntu golden images, Terraform VM provisioning, and automated K3s cluster deployment via Ansible."
-    es: "Laboratorio bare-metal previo (IaC reproducible): servidor dedicado con Proxmox VE, pfSense + WireGuard VPN, imágenes base con Packer + cloud-init, provisión de VMs con Terraform y clúster K3s automatizado con Ansible."
+  - en: "Current personal cloud: Terraform versions Tailscale ACLs/Services (with automated tests) and Cloudflare DNS/DNSSEC, while Ansible provisions hosts and private services (encrypted WebDAV + Zotero quick-capture) with zero secrets in git or tfstate."
+    es: "Nube personal actual: Terraform versiona ACLs/Servicios de Tailscale (con tests automáticos) y DNS/DNSSEC en Cloudflare, mientras Ansible provisiona hosts y servicios privados (WebDAV cifrado + captura rápida a Zotero) con cero secretos en git ni en el state."
+  - en: "Experiments & blueprints (torn down to $0/mo): a prior bare-metal Proxmox/pfSense/Packer/K3s lab and a short-lived AI-assisted K3s sandbox exploring GitOps, observability, and runtime security — kept as reproducible IaC."
+    es: "Experimentos y blueprints (desmontados a $0/mes): un laboratorio previo en bare-metal (Proxmox/pfSense/Packer/K3s) y un sandbox temporal en K3s asistido por IA para explorar GitOps, observabilidad y seguridad en runtime — conservados como IaC reproducible."
 world:
   theme: lab
   label: INFRA LAB

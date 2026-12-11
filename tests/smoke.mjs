@@ -23,6 +23,7 @@ const ROUTES = [
   '/projects/payments-telecom-leadership',
   '/notes/dns-as-code',
   '/notes/dual-mode-site',
+  '/notes/zotero-quick-capture',
 ];
 const VIEWPORTS = [
   { name: 'desktop', width: 1440, height: 900 },
