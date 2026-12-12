@@ -24,6 +24,7 @@ const ROUTES = [
   '/notes/dns-as-code',
   '/notes/dual-mode-site',
   '/notes/zotero-quick-capture',
+  '/notes/ship-to-write-skill',
 ];
 const VIEWPORTS = [
   { name: 'desktop', width: 1440, height: 900 },
