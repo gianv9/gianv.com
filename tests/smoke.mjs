@@ -71,6 +71,17 @@ try {
       failed = true;
     }
 
+    // Test Related Notes & retro diagram on /projects/lab-infra-iac
+    await page.goto(`${BASE_URL}/projects/lab-infra-iac`, { waitUntil: 'networkidle' });
+    const labChecks = await page.evaluate(() => ({
+      relatedNotes: document.querySelectorAll('.related-notes .note-row').length,
+      diagrams: document.querySelectorAll('.gb-diagram').length,
+    }));
+    if (labChecks.relatedNotes < 3 || labChecks.diagrams < 2) {
+      console.error(`FAIL [${vp.name}] /projects/lab-infra-iac checks failed:`, labChecks);
+      failed = true;
+    }
+
     // Test /play: enter Finanzen house & open IMPACT animated scene
     await page.goto(`${BASE_URL}/play?enter=finanzen`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(300);

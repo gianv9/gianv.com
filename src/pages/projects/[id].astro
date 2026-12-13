@@ -13,6 +13,10 @@ export async function getStaticPaths() {
 const { entry } = Astro.props;
 const { Content } = await render(entry);
 
+const relatedNotes = (await getCollection('notes'))
+  .filter((n) => n.data.project === entry.id)
+  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
 const statusLabel: Record<string, { en: string; es: string }> = {
   active: { en: 'active', es: 'activo' },
   shipped: { en: 'shipped', es: 'lanzado' },
@@ -95,6 +99,40 @@ const statusLabel: Record<string, { en: string; es: string }> = {
     </ul>
 
     <Content />
+
+    {relatedNotes.length > 0 && (
+      <section class="related-notes" style="margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
+        <div class="section-header" style="margin-bottom: 1rem;">
+          <h2 style="margin: 0;">
+            <span data-lang-only="en">Related Notes</span>
+            <span data-lang-only="es">Notas relacionadas</span>
+          </h2>
+          <span class="section-sub">
+            <span data-lang-only="en">{relatedNotes.length} {relatedNotes.length === 1 ? 'post' : 'posts'}</span>
+            <span data-lang-only="es">{relatedNotes.length} {relatedNotes.length === 1 ? 'nota' : 'notas'}</span>
+          </span>
+        </div>
+        <div class="notes-list">
+          {relatedNotes.map((n) => (
+            <a href={`/notes/${n.id}`} class="note-row">
+              <div>
+                <h3>
+                  <span data-lang-only="en">{n.data.title.en}</span>
+                  <span data-lang-only="es">{n.data.title.es}</span>
+                </h3>
+                <p style="color: var(--muted);">
+                  <span data-lang-only="en">{n.data.summary.en}</span>
+                  <span data-lang-only="es">{n.data.summary.es}</span>
+                </p>
+              </div>
+              <span class="note-date">
+                {n.data.date.toISOString().slice(0, 10)}
+              </span>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
 
     {entry.data.basement && (
       <section style="margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
