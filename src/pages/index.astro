@@ -55,7 +55,90 @@ const statusLabel: Record<string, { en: string; es: string }> = {
       </div>
     </section>
 
-    <section id="experience" class="section">
+    <section class="gb-console" aria-label="Interactive portfolio module map">
+      <div class="gb-console-bar">
+        <span class="gb-console-title">
+          <span data-lang-only="en">SYS.MAP · SELECT A MODULE</span>
+          <span data-lang-only="es">SYS.MAP · ELIGE UN MÓDULO</span>
+        </span>
+        <button type="button" class="gb-console-all" id="consoleShowAll" aria-pressed="false">
+          <span data-lang-only="en">VIEW ALL</span>
+          <span data-lang-only="es">VER TODO</span>
+        </button>
+      </div>
+      <div class="gb-console-stage">
+        <div class="gb-console-pipe" role="tablist" aria-label="Portfolio sections">
+          <button type="button" class="gb-console-node cyan" data-console-tab="experience" role="tab" aria-selected="false" aria-controls="experience">
+            <span class="gb-console-tag">
+              <span class="px-icon" aria-hidden="true" style="--icon:url(/icons/pixel/zap.svg)"></span>
+              <span>01 · TRACK</span>
+            </span>
+            <span class="gb-console-name">
+              <span data-lang-only="en">Track Record</span>
+              <span data-lang-only="es">Trayectoria</span>
+            </span>
+            <span class="gb-console-sub">7+ yrs · 300+ TPS · ~7×</span>
+          </button>
+          <div class="gb-console-arrow" aria-hidden="true">▶</div>
+          <button type="button" class="gb-console-node green is-active" data-console-tab="projects" role="tab" aria-selected="true" aria-controls="projects">
+            <span class="gb-console-tag">
+              <span class="px-icon" aria-hidden="true" style="--icon:url(/icons/pixel/code.svg)"></span>
+              <span>02 · BUILD</span>
+            </span>
+            <span class="gb-console-name">
+              <span data-lang-only="en">Projects</span>
+              <span data-lang-only="es">Proyectos</span>
+            </span>
+            <span class="gb-console-sub">
+              <span data-lang-only="en">{projects.length} featured systems</span>
+              <span data-lang-only="es">{projects.length} proyectos clave</span>
+            </span>
+          </button>
+          <div class="gb-console-arrow" aria-hidden="true">▶</div>
+          <button type="button" class="gb-console-node purple" data-console-tab="notes" role="tab" aria-selected="false" aria-controls="notes">
+            <span class="gb-console-tag">
+              <span class="px-icon" aria-hidden="true" style="--icon:url(/icons/pixel/note.svg)"></span>
+              <span>03 · LOGS</span>
+            </span>
+            <span class="gb-console-name">
+              <span data-lang-only="en">Quest Log / Notes</span>
+              <span data-lang-only="es">Bitácora / Notas</span>
+            </span>
+            <span class="gb-console-sub">
+              <span data-lang-only="en">{notes.length} architecture posts</span>
+              <span data-lang-only="es">{notes.length} notas técnicas</span>
+            </span>
+          </button>
+          <div class="gb-console-arrow" aria-hidden="true">▶</div>
+          <button type="button" class="gb-console-node amber" data-console-tab="contact" role="tab" aria-selected="false" aria-controls="contact">
+            <span class="gb-console-tag">
+              <span class="px-icon" aria-hidden="true" style="--icon:url(/icons/pixel/message.svg)"></span>
+              <span>04 · PING</span>
+            </span>
+            <span class="gb-console-name">
+              <span data-lang-only="en">Work With Me</span>
+              <span data-lang-only="es">Trabajemos Juntos</span>
+            </span>
+            <span class="gb-console-sub">
+              <span data-lang-only="en">Remote · EU · EN/ES</span>
+              <span data-lang-only="es">Remoto · UE · EN/ES</span>
+            </span>
+          </button>
+        </div>
+      </div>
+      <div class="gb-console-foot">
+        <span>
+          <span data-lang-only="en"><b>TIP:</b> click any module to open it below, or hit <b>VIEW ALL</b> for full scroll.</span>
+          <span data-lang-only="es"><b>TIP:</b> haz clic en un módulo para abrirlo abajo, o pulsa <b>VER TODO</b> para ver todo.</span>
+        </span>
+        <span>
+          <span data-lang-only="en"><b>MODE:</b> interactive classic</span>
+          <span data-lang-only="es"><b>MODO:</b> clásico interactivo</span>
+        </span>
+      </div>
+    </section>
+
+    <section id="experience" class="section" data-console-panel="experience">
       <div class="section-header">
         <h2 class="section-title">
           <span data-lang-only="en">TRACK RECORD</span>
@@ -132,7 +215,7 @@ const statusLabel: Record<string, { en: string; es: string }> = {
       </div>
     </section>
 
-    <section id="projects" class="section">
+    <section id="projects" class="section" data-console-panel="projects">
       <div class="section-header">
         <h2 class="section-title">
           <span data-lang-only="en">FEATURED PROJECTS</span>
@@ -174,7 +257,7 @@ const statusLabel: Record<string, { en: string; es: string }> = {
       </div>
     </section>
 
-    <section id="notes" class="section">
+    <section id="notes" class="section" data-console-panel="notes">
       <div class="section-header">
         <h2 class="section-title">
           <span data-lang-only="en">QUEST LOG / NOTES</span>
@@ -207,7 +290,7 @@ const statusLabel: Record<string, { en: string; es: string }> = {
       </div>
     </section>
 
-    <section id="contact" class="section">
+    <section id="contact" class="section" data-console-panel="contact">
       <div class="section-header">
         <h2 class="section-title">
           <span data-lang-only="en">WORK WITH ME</span>
@@ -238,4 +321,65 @@ const statusLabel: Record<string, { en: string; es: string }> = {
       </div>
     </section>
   </div>
+
+  <script is:inline>
+    (function () {
+      const tabs = Array.from(document.querySelectorAll('[data-console-tab]'));
+      const panels = Array.from(document.querySelectorAll('[data-console-panel]'));
+      const showAllBtn = document.getElementById('consoleShowAll');
+      const validIds = new Set(panels.map((p) => p.getAttribute('data-console-panel')));
+      let current = 'projects';
+
+      function setMode(mode, animate) {
+        current = mode;
+        const isAll = mode === 'all';
+        showAllBtn?.classList.toggle('is-active', isAll);
+        showAllBtn?.setAttribute('aria-pressed', String(isAll));
+
+        tabs.forEach((btn) => {
+          const active = !isAll && btn.getAttribute('data-console-tab') === mode;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-selected', String(active));
+        });
+
+        panels.forEach((panel) => {
+          const id = panel.getAttribute('data-console-panel');
+          const visible = isAll || id === mode;
+          panel.hidden = !visible;
+          panel.classList.toggle('is-panel-solo', !isAll && visible);
+          panel.classList.remove('is-entering');
+          if (visible && animate) {
+            void panel.offsetWidth;
+            panel.classList.add('is-entering');
+          }
+        });
+      }
+
+      tabs.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-console-tab');
+          if (!target) return;
+          setMode(current === target ? 'all' : target, true);
+        });
+      });
+
+      showAllBtn?.addEventListener('click', () => {
+        setMode(current === 'all' ? 'projects' : 'all', true);
+      });
+
+      function syncFromHash() {
+        const hash = window.location.hash.replace(/^#/, '');
+        if (validIds.has(hash)) {
+          setMode(hash, true);
+          return true;
+        }
+        return false;
+      }
+
+      window.addEventListener('hashchange', syncFromHash);
+      if (!syncFromHash()) {
+        setMode('projects', false);
+      }
+    })();
+  </script>
 </BaseLayout>
