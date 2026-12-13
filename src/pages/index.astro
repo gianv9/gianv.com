@@ -19,7 +19,8 @@ const statusLabel: Record<string, { en: string; es: string }> = {
 ---
 
 <BaseLayout title="gianv.com — Tech Leadership, AI Agents & Cloud Infra">
-  <div class="container">
+  <div class="container home-shell">
+    <div class="home-split">
     <section class="hero hero-compact">
       <div class="eyebrow">
         <span data-lang-only="en">GIAN · TECH LEAD · PROJECT DELIVERY &amp; AI-AUGMENTED SOLUTIONS</span>
@@ -42,10 +43,6 @@ const statusLabel: Record<string, { en: string; es: string }> = {
         </span>
       </p>
       <div class="hero-actions">
-        <a href="/play" class="btn-play" data-astro-reload>
-          <span data-lang-only="en">▶ ENTER 8-BIT WORLD</span>
-          <span data-lang-only="es">▶ ENTRAR AL MUNDO 8-BIT</span>
-        </a>
         <a href="https://www.linkedin.com/in/gianvc" target="_blank" rel="noreferrer" class="btn-secondary">
           LinkedIn ↗
         </a>
@@ -374,6 +371,7 @@ const statusLabel: Record<string, { en: string; es: string }> = {
         </span>
       </div>
     </CartridgeWindow>
+    </div>
   </div>
 
   <script is:inline>
