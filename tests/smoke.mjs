@@ -77,6 +77,14 @@ try {
       failed = true;
     }
 
+    const themeBefore = await page.evaluate(() => document.documentElement.dataset.theme);
+    await page.click('#themeToggle');
+    const themeAfter = await page.evaluate(() => document.documentElement.dataset.theme);
+    if (themeBefore === themeAfter) {
+      console.error(`FAIL [${vp.name}] theme toggle did not change data-theme`);
+      failed = true;
+    }
+
     // Verify module switching pushes history & Back steps cleanly inside /
     await page.click('[data-console-tab="experience"]');
     await page.waitForSelector('#consoleDrawer[data-open="true"]', { timeout: 3000 });
@@ -105,9 +113,12 @@ try {
       page.click('#projects a[href="/projects/lab-infra-iac"]'),
     ]);
     await page.waitForLoadState('networkidle');
-    const langAfterNav = await page.evaluate(() => document.documentElement.dataset.lang);
-    if (langAfterNav !== after) {
-      console.error(`FAIL [${vp.name}] data-lang reset after ClientRouter nav (expected ${after}, got ${langAfterNav})`);
+    const prefsAfterNav = await page.evaluate(() => ({
+      lang: document.documentElement.dataset.lang,
+      theme: document.documentElement.dataset.theme,
+    }));
+    if (prefsAfterNav.lang !== after || prefsAfterNav.theme !== themeAfter) {
+      console.error(`FAIL [${vp.name}] prefs reset after ClientRouter nav:`, prefsAfterNav);
       failed = true;
     }
 

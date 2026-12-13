@@ -474,15 +474,31 @@ html[data-lang='es'] [data-lang-only='en'] {
     white-space: nowrap;
   }
   .nav {
-    gap: 0.45rem;
+    gap: 0.4rem;
+  }
+  .hide-xs {
+    display: none;
   }
   .lang-toggle {
     font-size: 0.48rem;
-    padding: 0.38rem 0.5rem;
+    padding: 0 0.48rem;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .theme-toggle {
+    width: 30px;
+    padding: 0;
+  }
+  .theme-toggle .px-icon {
+    width: 0.9rem;
+    height: 0.9rem;
   }
   .btn-play {
     font-size: 0.48rem;
-    padding: 0.45rem 0.6rem;
+    padding: 0 0.55rem;
+    height: 30px;
     box-shadow: 2px 2px 0 var(--gb-dark);
   }
   .hero {
@@ -1205,6 +1221,53 @@ html[data-lang='es'] [data-lang-only='en'] {
   }
 }
 
+@media (max-width: 600px) {
+  .hero.hero-compact {
+    padding: 1.25rem 0 1.1rem;
+  }
+  .hero .eyebrow {
+    margin-bottom: 0.55rem;
+  }
+  .hero h1 {
+    margin-bottom: 0.65rem;
+  }
+  .hero p {
+    margin-bottom: 1rem;
+    line-height: 1.55;
+  }
+  .hero-actions {
+    gap: 0.6rem;
+  }
+  .gb-console {
+    margin: 0.25rem 0 1.25rem;
+  }
+  .gb-window.is-detail {
+    margin-top: 1rem;
+  }
+  .gb-console-stage {
+    padding: 0.65rem;
+  }
+  .gb-console-foot {
+    padding: 0.35rem 0.7rem;
+  }
+  .gb-panel {
+    padding: 1.15rem 0;
+  }
+  .gb-window-prose {
+    padding: 1.1rem 0.85rem 1.5rem;
+  }
+  .card {
+    padding: 0.95rem;
+  }
+  .note-row {
+    padding: 0.75rem 0.85rem;
+  }
+  .site-footer {
+    padding: 1.25rem 0;
+    margin-top: 1rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gb-drawer {
     transition: none;
@@ -1212,4 +1275,208 @@ html[data-lang='es'] [data-lang-only='en'] {
   .gb-panel.is-entering .gb-stagger {
     animation: none;
   }
+}
+
+/* ------------------------------------------------------------------
+   Theme toggle button & Light Mode ("Game Boy Pocket / Paper" palette)
+   ------------------------------------------------------------------ */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.5rem;
+  height: 34px;
+}
+
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+}
+
+.theme-toggle .px-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+html[data-theme='dark'] .theme-icon-moon,
+html:not([data-theme]) .theme-icon-moon {
+  display: none;
+}
+
+html[data-theme='light'] .theme-icon-sun {
+  display: none;
+}
+
+html[data-theme='light'] {
+  --bg: #f2f5ef;
+  --surface: #ffffff;
+  --surface-hover: #e8efe4;
+  --border: #c2d1be;
+  --text: #142218;
+  --muted: #4b6152;
+  --gb-light: #2a5f26;
+  --gb-mid: #3a7a34;
+  --gb-dark: #254f22;
+  --gb-darkest: #143217;
+  color-scheme: light;
+}
+
+html[data-theme='light'] .site-header {
+  background: rgba(242, 245, 239, 0.92);
+}
+
+html[data-theme='light'] .btn-play {
+  background: #9bbc0f;
+  color: #0f380f !important;
+  border-color: #143217;
+  box-shadow: 3px 3px 0 #254f22;
+}
+
+html[data-theme='light'] .btn-play:hover {
+  box-shadow: 4px 4px 0 #254f22;
+}
+
+html[data-theme='light'] .card {
+  box-shadow: 4px 4px 0 rgba(20, 50, 23, 0.14);
+}
+
+html[data-theme='light'] .badge {
+  background: rgba(42, 95, 38, 0.1);
+}
+
+html[data-theme='light'] .tag {
+  background: #edf2ea;
+}
+
+html[data-theme='light'] .prose p,
+html[data-theme='light'] .prose li {
+  color: #213527;
+}
+
+html[data-theme='light'] .item-icon {
+  background: rgba(42, 95, 38, 0.08);
+}
+
+/* Cartridge Window & Retro Diagrams in Light Mode */
+html[data-theme='light'] .gb-console,
+html[data-theme='light'] .prose .gb-diagram {
+  --gbc-green: #15803d;
+  --gbc-amber: #b45309;
+  --gbc-cyan: #0369a1;
+  --gbc-purple: #6d28d9;
+  background:
+    radial-gradient(rgba(20, 50, 23, 0.1) 1px, transparent 1px),
+    #e6eee2;
+  background-size: 16px 16px;
+  border-color: #254f22;
+  box-shadow: 0 0 0 2px #d4e0ce, 6px 6px 0 rgba(20, 50, 23, 0.22);
+}
+
+html[data-theme='light'] .gb-console-bar,
+html[data-theme='light'] .prose .gb-diag-bar {
+  background: #18361a;
+  border-bottom-color: #2d622b;
+}
+
+html[data-theme='light'] .gb-crumb-current,
+html[data-theme='light'] .gb-crumb-back,
+html[data-theme='light'] .prose .gb-diag-title {
+  color: #b7dc38;
+}
+
+html[data-theme='light'] .gb-crumb-link,
+html[data-theme='light'] .gb-crumb-btn {
+  color: #c5d9c0;
+}
+
+html[data-theme='light'] .gb-crumb-link:hover,
+html[data-theme='light'] .gb-crumb-btn:hover {
+  color: #ffffff;
+}
+
+html[data-theme='light'] .gb-crumb-sep {
+  color: #6b8e67;
+}
+
+html[data-theme='light'] .gb-console-all {
+  background: #102612;
+  color: #b7dc38;
+  border-color: #4a7f45;
+}
+
+html[data-theme='light'] .gb-console-all:hover {
+  border-color: #b7dc38;
+  color: #d4f25a;
+}
+
+html[data-theme='light'] .gb-console-all.is-active,
+html[data-theme='light'] .prose .gb-diag-badge {
+  background: #9bbc0f;
+  color: #0f380f;
+  border-color: #9bbc0f;
+}
+
+html[data-theme='light'] .gb-console-close {
+  background: #102612;
+  color: #c5d9c0;
+  border-color: #4a7f45;
+}
+
+html[data-theme='light'] .gb-console-node,
+html[data-theme='light'] .prose .gb-node,
+html[data-theme='light'] .prose .gb-tier {
+  background: #ffffff;
+  box-shadow: 3px 3px 0 rgba(20, 50, 23, 0.14);
+}
+
+html[data-theme='light'] .prose .gb-node.green {
+  background: #f0faf3;
+}
+
+html[data-theme='light'] .gb-console-node.is-active {
+  background: #f5fbf2;
+  box-shadow: 0 0 0 1px var(--c), 4px 4px 0 rgba(20, 50, 23, 0.2);
+}
+
+html[data-theme='light'] .gb-console-name,
+html[data-theme='light'] .prose .gb-node-name {
+  color: #142218;
+}
+
+html[data-theme='light'] .prose .gb-node-sub {
+  color: #465d4d;
+}
+
+html[data-theme='light'] .gb-console-arrow,
+html[data-theme='light'] .prose .gb-arrow {
+  color: #3a7a34;
+}
+
+html[data-theme='light'] .gb-console-foot,
+html[data-theme='light'] .prose .gb-diag-foot {
+  background: #dde7d8;
+  border-top-color: #b8c9b4;
+  color: #3a5041;
+}
+
+html[data-theme='light'] .gb-console-foot b,
+html[data-theme='light'] .prose .gb-diag-foot b {
+  color: #18361a;
+}
+
+html[data-theme='light'] .prose .gb-fallback {
+  background: rgba(180, 83, 9, 0.08);
+  color: #5c3309;
+}
+
+html[data-theme='light'] .prose .gb-pill {
+  background: #fff7ed;
+  color: #92400e;
+}
+
+html[data-theme='light'] .prose .gb-steps li {
+  background: #f5f8f3;
+  color: #1c2f21;
 }

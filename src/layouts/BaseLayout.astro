@@ -17,7 +17,7 @@ const ogImageURL = new URL('/og-image.png', Astro.site);
 ---
 
 <!doctype html>
-<html lang="en" data-lang="en">
+<html lang="en" data-lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -42,10 +42,14 @@ const ogImageURL = new URL('/og-image.png', Astro.site);
     />
     <script is:inline>
       (function () {
-        const saved = localStorage.getItem('gianv_lang');
-        const lang = saved || (navigator.language?.startsWith('es') ? 'es' : 'en');
+        const savedLang = localStorage.getItem('gianv_lang');
+        const lang = savedLang || (navigator.language?.startsWith('es') ? 'es' : 'en');
         document.documentElement.dataset.lang = lang;
         document.documentElement.lang = lang;
+
+        const savedTheme = localStorage.getItem('gianv_theme');
+        const theme = savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : 'dark';
+        document.documentElement.dataset.theme = theme;
       })();
     </script>
     <ClientRouter />
@@ -57,11 +61,15 @@ const ogImageURL = new URL('/og-image.png', Astro.site);
           <span>■</span> GIANV.COM
         </a>
         <nav class="nav" aria-label="Primary">
+          <button id="themeToggle" class="lang-toggle theme-toggle" type="button" aria-label="Switch color theme" title="Toggle light/dark theme">
+            <span class="px-icon theme-icon-sun" aria-hidden="true" style="--icon:url(/icons/pixel/sun.svg)"></span>
+            <span class="px-icon theme-icon-moon" aria-hidden="true" style="--icon:url(/icons/pixel/moon.svg)"></span>
+          </button>
           <button id="langToggle" class="lang-toggle" type="button" aria-label="Switch language">
             <span data-lang-only="en">ES</span>
             <span data-lang-only="es">EN</span>
           </button>
-          <a href="/play" class="btn-play" data-astro-reload>▶ PLAY 8-BIT</a>
+          <a href="/play" class="btn-play" data-astro-reload>▶ <span class="hide-xs">PLAY </span>8-BIT</a>
         </nav>
       </div>
     </header>
@@ -91,34 +99,53 @@ const ogImageURL = new URL('/og-image.png', Astro.site);
           return saved || (navigator.language?.startsWith('es') ? 'es' : 'en');
         }
 
-        function applyLang(doc, lang) {
-          doc.documentElement.dataset.lang = lang;
-          doc.documentElement.lang = lang;
+        function getTheme() {
+          const saved = localStorage.getItem('gianv_theme');
+          return saved === 'light' || saved === 'dark' ? saved : 'dark';
         }
 
-        function bindLangToggle() {
-          const btn = document.getElementById('langToggle');
-          if (!btn || btn.dataset.bound === 'true') return;
-          btn.dataset.bound = 'true';
-          btn.addEventListener('click', () => {
-            const next = document.documentElement.dataset.lang === 'es' ? 'en' : 'es';
-            applyLang(document, next);
-            localStorage.setItem('gianv_lang', next);
-          });
+        function applyPrefs(doc) {
+          const lang = getLang();
+          doc.documentElement.dataset.lang = lang;
+          doc.documentElement.lang = lang;
+          doc.documentElement.dataset.theme = getTheme();
+        }
+
+        function bindToggles() {
+          const langBtn = document.getElementById('langToggle');
+          if (langBtn && langBtn.dataset.bound !== 'true') {
+            langBtn.dataset.bound = 'true';
+            langBtn.addEventListener('click', () => {
+              const next = document.documentElement.dataset.lang === 'es' ? 'en' : 'es';
+              document.documentElement.dataset.lang = next;
+              document.documentElement.lang = next;
+              localStorage.setItem('gianv_lang', next);
+            });
+          }
+
+          const themeBtn = document.getElementById('themeToggle');
+          if (themeBtn && themeBtn.dataset.bound !== 'true') {
+            themeBtn.dataset.bound = 'true';
+            themeBtn.addEventListener('click', () => {
+              const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+              document.documentElement.dataset.theme = next;
+              localStorage.setItem('gianv_theme', next);
+            });
+          }
         }
 
         if (!window.__gianvLangHooks) {
           window.__gianvLangHooks = true;
           document.addEventListener('astro:before-swap', (ev) => {
-            if (ev.newDocument) applyLang(ev.newDocument, getLang());
+            if (ev.newDocument) applyPrefs(ev.newDocument);
           });
           document.addEventListener('astro:page-load', () => {
-            applyLang(document, getLang());
-            bindLangToggle();
+            applyPrefs(document);
+            bindToggles();
           });
         }
 
-        bindLangToggle();
+        bindToggles();
       })();
     </script>
   </body>
