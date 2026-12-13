@@ -25,6 +25,7 @@ const ROUTES = [
   '/notes/dual-mode-site',
   '/notes/zotero-quick-capture',
   '/notes/ship-to-write-skill',
+  '/notes/personal-cloud-k3s-gitops',
 ];
 const VIEWPORTS = [
   { name: 'desktop', width: 1440, height: 900 },

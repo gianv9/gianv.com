@@ -3,32 +3,32 @@ title:
   en: Lab Infra IaC
   es: Lab Infra IaC
 tagline:
-  en: Personal zero-trust network, encrypted WebDAV storage, self-hosted quick-capture workflows, and AI-assisted IaC labs.
-  es: Red personal zero-trust, almacenamiento WebDAV cifrado, flujos propios de captura rápida y laboratorios IaC asistidos por IA.
+  en: Personal zero-trust 2-node K3s GitOps cloud, encrypted WebDAV storage, self-hosted quick-capture workflows, and AI-assisted IaC labs.
+  es: Nube personal zero-trust en K3s de 2 nodos con GitOps, almacenamiento WebDAV cifrado, flujos de captura rápida y laboratorios IaC asistidos por IA.
 year: "2025–2026"
 status: active
 role:
   en: Personal Lab · IaC, Sysadmin & AI-Assisted Ops
   es: Laboratorio Personal · IaC, Sysadmin y Ops Asistidas por IA
 stack:
+  - K3s & ArgoCD GitOps
   - Terraform & Ansible
-  - Tailscale Mesh & Services
-  - Encrypted WebDAV
+  - Tailscale Mesh & Operator
+  - Encrypted WebDAV & Backups
   - Self-Hosted Workflows (Zotero)
   - Cloudflare DNSSEC
-  - Packer & Proxmox (K3s)
 impact:
-  - en: "Connects all personal devices over a private mesh with built-in VPN, private-only hosting, and an encrypted WebDAV storage layer leveraging low-cost cloud durability."
-    es: "Conecta todos mis dispositivos en una red privada con VPN integrada, servicios privados y almacenamiento WebDAV cifrado aprovechando el buen precio y durabilidad de la nube."
-  - en: "Shipped a personal quick-capture & metadata pipeline into Zotero (portable, medium-agnostic, no vendor lock-in) at $0 extra cost by reusing existing lab infrastructure."
-    es: "Construí un flujo propio de captura rápida y enriquecimiento de metadata hacia Zotero (portable, agnóstico al medio y sin vendor lock-in) a $0 de costo extra aprovechando la infraestructura del lab."
-  - en: "Pragmatic cost engineering: built bare-metal (Proxmox + pfSense + K3s), Nextcloud, and temporary K3s GitOps/observability/security sandbox experiments via AI-assisted IaC for hands-on exposure, then tore them down to $0/mo while keeping the code reusable."
-    es: "Ingeniería pragmática de costos: monté en IaC (asistido por IA) blueprints de bare-metal (Proxmox + pfSense + K3s), Nextcloud y un sandbox temporal de K3s con GitOps, observabilidad y seguridad para ganar experiencia práctica, y luego los desmonté a $0/mes conservando el código reutilizable."
+  - en: "Consolidated 100% of daily personal services into a 2-node K3s GitOps cluster on existing prepaid VPSs ($0 extra/mo) with auto-discovered dashboard, visual cluster map, private HTTPS per app, and daily encrypted cloud backups."
+    es: "Consolidé el 100% de mis servicios personales diarios en un clúster K3s de 2 nodos con GitOps sobre VPS ya prepagados ($0 extra/mes), con dashboard auto-descubierto, mapa visual del clúster, HTTPS privado por app y backups diarios cifrados en la nube."
+  - en: "Shipped a personal quick-capture & metadata pipeline into Zotero (portable, medium-agnostic, no vendor lock-in) running declaratively inside K3s alongside an encrypted 5 TB WebDAV vault."
+    es: "Construí un flujo propio de captura rápida y enriquecimiento de metadata hacia Zotero (portable, agnóstico al medio y sin vendor lock-in) corriendo de forma declarativa en K3s junto a una bóveda WebDAV cifrada de 5 TB."
+  - en: "Pragmatic cost engineering: keep reusable, spawnable PoC sandboxes (bare-metal Proxmox/pfSense, Nextcloud, and K3s observability/IDS labs) separate from active production — torn down to $0/mo when idle while graduating proven pieces into daily use."
+    es: "Ingeniería pragmática de costos: mantengo sandboxes PoC reutilizables y spawnables (bare-metal Proxmox/pfSense, Nextcloud y laboratorios de observabilidad/IDS en K3s) separados de la infraestructura activa — desmontados a $0/mes cuando no se usan mientras gradúo lo probado al uso diario."
 architecture:
-  - en: "Current personal cloud: Terraform versions Tailscale ACLs/Services (with automated tests) and Cloudflare DNS/DNSSEC, while Ansible provisions hosts and private services (encrypted WebDAV + Zotero quick-capture) with zero secrets in git or tfstate."
-    es: "Nube personal actual: Terraform versiona ACLs/Servicios de Tailscale (con tests automáticos) y DNS/DNSSEC en Cloudflare, mientras Ansible provisiona hosts y servicios privados (WebDAV cifrado + captura rápida a Zotero) con cero secretos en git ni en el state."
-  - en: "Experiments & blueprints (torn down to $0/mo): a prior bare-metal Proxmox/pfSense/Packer/K3s lab and a short-lived AI-assisted K3s sandbox exploring GitOps, observability, and runtime security — kept as reproducible IaC."
-    es: "Experimentos y blueprints (desmontados a $0/mes): un laboratorio previo en bare-metal (Proxmox/pfSense/Packer/K3s) y un sandbox temporal en K3s asistido por IA para explorar GitOps, observabilidad y seguridad en runtime — conservados como IaC reproducible."
+  - en: "Active personal cloud: Terraform manages Tailscale ACLs (with automated tests), secret containers, and Cloudflare DNS/DNSSEC; Ansible bootstraps the 2-node K3s mesh, syncs secrets from a secret manager (zero credentials in Git/tfstate), and runs daily encrypted SQLite backups; ArgoCD reconciles all workloads (dashboard, visual map, encrypted WebDAV/Filestash, workflows)."
+    es: "Nube personal activa: Terraform gestiona ACLs de Tailscale (con tests automáticos), contenedores de secretos y DNS/DNSSEC en Cloudflare; Ansible inicializa el clúster K3s de 2 nodos, sincroniza secretos desde un gestor externo (cero credenciales en Git/tfstate) y corre backups diarios cifrados de SQLite; ArgoCD reconcilia todas las apps (dashboard, mapa visual, WebDAV/Filestash cifrado, flujos)."
+  - en: "Spawnable experiments (kept at $0/mo when idle): a prior bare-metal Proxmox/pfSense/Packer/K3s lab and a disposable cloud K3s sandbox exploring Prometheus/Grafana, uptime alerting, and runtime IDS — preserved as self-contained IaC blueprints."
+    es: "Experimentos spawnables (en $0/mes cuando están apagados): un laboratorio previo en bare-metal (Proxmox/pfSense/Packer/K3s) y un sandbox desechable en K3s explorando Prometheus/Grafana, alertas de uptime e IDS en runtime — conservados como blueprints IaC autocontenidos."
 world:
   theme: lab
   label: INFRA LAB
