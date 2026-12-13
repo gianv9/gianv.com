@@ -1,4 +1,5 @@
 ---
+import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 
 interface Props {
@@ -47,6 +48,7 @@ const ogImageURL = new URL('/og-image.png', Astro.site);
         document.documentElement.lang = lang;
       })();
     </script>
+    <ClientRouter />
   </head>
   <body>
     <header class="site-header">
@@ -55,24 +57,11 @@ const ogImageURL = new URL('/og-image.png', Astro.site);
           <span>■</span> GIANV.COM
         </a>
         <nav class="nav" aria-label="Primary">
-          <a href="/#projects">
-            <span data-lang-only="en">Projects</span>
-            <span data-lang-only="es">Proyectos</span>
-          </a>
-          <a href="/#experience">
-            <span data-lang-only="en">Background</span>
-            <span data-lang-only="es">Trayectoria</span>
-          </a>
-          <a href="/#notes">
-            <span data-lang-only="en">Notes</span>
-            <span data-lang-only="es">Notas</span>
-          </a>
-          <a href="https://www.linkedin.com/in/gianvc" target="_blank" rel="noreferrer">LinkedIn</a>
           <button id="langToggle" class="lang-toggle" type="button" aria-label="Switch language">
             <span data-lang-only="en">ES</span>
             <span data-lang-only="es">EN</span>
           </button>
-          <a href="/play" class="btn-play">▶ PLAY 8-BIT</a>
+          <a href="/play" class="btn-play" data-astro-reload>▶ PLAY 8-BIT</a>
         </nav>
       </div>
     </header>
@@ -85,7 +74,7 @@ const ogImageURL = new URL('/og-image.png', Astro.site);
       <div class="container footer-inner">
         <span>gianv.com</span>
         <span>
-          <a href="/play">
+          <a href="/play" data-astro-reload>
             <span data-lang-only="en">Explore 8-bit World</span>
             <span data-lang-only="es">Explorar Mundo 8-bit</span>
           </a>
@@ -96,12 +85,41 @@ const ogImageURL = new URL('/og-image.png', Astro.site);
     </footer>
 
     <script is:inline>
-      document.getElementById('langToggle')?.addEventListener('click', () => {
-        const next = document.documentElement.dataset.lang === 'es' ? 'en' : 'es';
-        document.documentElement.dataset.lang = next;
-        document.documentElement.lang = next;
-        localStorage.setItem('gianv_lang', next);
-      });
+      (function () {
+        function getLang() {
+          const saved = localStorage.getItem('gianv_lang');
+          return saved || (navigator.language?.startsWith('es') ? 'es' : 'en');
+        }
+
+        function applyLang(doc, lang) {
+          doc.documentElement.dataset.lang = lang;
+          doc.documentElement.lang = lang;
+        }
+
+        function bindLangToggle() {
+          const btn = document.getElementById('langToggle');
+          if (!btn || btn.dataset.bound === 'true') return;
+          btn.dataset.bound = 'true';
+          btn.addEventListener('click', () => {
+            const next = document.documentElement.dataset.lang === 'es' ? 'en' : 'es';
+            applyLang(document, next);
+            localStorage.setItem('gianv_lang', next);
+          });
+        }
+
+        if (!window.__gianvLangHooks) {
+          window.__gianvLangHooks = true;
+          document.addEventListener('astro:before-swap', (ev) => {
+            if (ev.newDocument) applyLang(ev.newDocument, getLang());
+          });
+          document.addEventListener('astro:page-load', () => {
+            applyLang(document, getLang());
+            bindLangToggle();
+          });
+        }
+
+        bindLangToggle();
+      })();
     </script>
   </body>
 </html>

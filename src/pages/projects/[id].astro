@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import CartridgeWindow from '../../components/CartridgeWindow.astro';
 
 export async function getStaticPaths() {
   const projects = await getCollection('projects');
@@ -23,162 +24,172 @@ const statusLabel: Record<string, { en: string; es: string }> = {
   delivered: { en: 'delivered', es: 'entregado' },
   archived: { en: 'archived', es: 'archivado' },
 };
+
+const crumbs = [
+  { label: { en: 'SYS.MAP', es: 'SYS.MAP' }, href: '/' },
+  { label: { en: 'Projects', es: 'Proyectos' }, href: '/#projects' },
+  { label: entry.data.title },
+];
 ---
 
 <BaseLayout title={`${entry.data.title.en} — gianv.com`} description={entry.data.tagline.en}>
-  <article class="container prose">
-    <a href="/#projects" class="back-link">
-      <span data-lang-only="en">← Back to projects</span>
-      <span data-lang-only="es">← Volver a proyectos</span>
-    </a>
-
-    <div class="eyebrow">
-      {entry.data.year} ·
-      <span data-lang-only="en">{statusLabel[entry.data.status]?.en ?? entry.data.status}</span>
-      <span data-lang-only="es">{statusLabel[entry.data.status]?.es ?? entry.data.status}</span> ·
-      <span data-lang-only="en">{entry.data.role.en}</span>
-      <span data-lang-only="es">{entry.data.role.es}</span>
-    </div>
-
-    <h1>
-      <span data-lang-only="en">{entry.data.title.en}</span>
-      <span data-lang-only="es">{entry.data.title.es}</span>
-    </h1>
-    <p style="font-size: 1.05rem; color: var(--muted);">
-      <span data-lang-only="en">{entry.data.tagline.en}</span>
-      <span data-lang-only="es">{entry.data.tagline.es}</span>
-    </p>
-
-    <div class="tags" style="margin: 1rem 0 1.5rem;">
-      {entry.data.stack.map((t) => <span class="tag">{t}</span>)}
-    </div>
-
-    <div class="hero-actions" style="margin-bottom: 2rem;">
-      {entry.data.repoUrl && (
-        <a href={entry.data.repoUrl} target="_blank" rel="noreferrer" class="btn-secondary">
-          <span data-lang-only="en">Source Code ↗</span>
-          <span data-lang-only="es">Código Fuente ↗</span>
-        </a>
-      )}
-      {entry.data.liveUrl && (
-        <a href={entry.data.liveUrl} target="_blank" rel="noreferrer" class="btn-play">
-          <span data-lang-only="en">Live Demo ↗</span>
-          <span data-lang-only="es">Demo en Vivo ↗</span>
-        </a>
-      )}
-      <a href={`/play?enter=${entry.id}`} class="btn-secondary">
-        <span data-lang-only="en">Enter house in 8-bit World →</span>
-        <span data-lang-only="es">Entrar a la casa en Mundo 8-bit →</span>
+  <div class="container">
+    <CartridgeWindow crumbs={crumbs} ariaLabel={entry.data.title.en}>
+      <a href="/#projects" class="gb-console-all" slot="bar-action">
+        <span data-lang-only="en">← PROJECTS</span>
+        <span data-lang-only="es">← PROYECTOS</span>
       </a>
-    </div>
 
-    <h2>
-      <span data-lang-only="en">Impact &amp; Delivery</span>
-      <span data-lang-only="es">Impacto y Entrega</span>
-    </h2>
-    <ul>
-      {entry.data.impact.map((item) => (
-        <li>
-          <span data-lang-only="en">{item.en}</span>
-          <span data-lang-only="es">{item.es}</span>
-        </li>
-      ))}
-    </ul>
-
-    <h2>
-      <span data-lang-only="en">Architecture &amp; Decisions</span>
-      <span data-lang-only="es">Arquitectura y Decisiones</span>
-    </h2>
-    <ul>
-      {entry.data.architecture.map((item) => (
-        <li>
-          <span data-lang-only="en">{item.en}</span>
-          <span data-lang-only="es">{item.es}</span>
-        </li>
-      ))}
-    </ul>
-
-    <Content />
-
-    {relatedNotes.length > 0 && (
-      <section class="related-notes" style="margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
-        <div class="section-header" style="margin-bottom: 1rem;">
-          <h2 style="margin: 0;">
-            <span data-lang-only="en">Related Notes</span>
-            <span data-lang-only="es">Notas relacionadas</span>
-          </h2>
-          <span class="section-sub">
-            <span data-lang-only="en">{relatedNotes.length} {relatedNotes.length === 1 ? 'post' : 'posts'}</span>
-            <span data-lang-only="es">{relatedNotes.length} {relatedNotes.length === 1 ? 'nota' : 'notas'}</span>
-          </span>
+      <article class="prose gb-window-prose">
+        <div class="eyebrow">
+          {entry.data.year} ·
+          <span data-lang-only="en">{statusLabel[entry.data.status]?.en ?? entry.data.status}</span>
+          <span data-lang-only="es">{statusLabel[entry.data.status]?.es ?? entry.data.status}</span> ·
+          <span data-lang-only="en">{entry.data.role.en}</span>
+          <span data-lang-only="es">{entry.data.role.es}</span>
         </div>
-        <div class="notes-list">
-          {relatedNotes.map((n) => (
-            <a href={`/notes/${n.id}`} class="note-row">
-              <div>
-                <h3>
-                  <span data-lang-only="en">{n.data.title.en}</span>
-                  <span data-lang-only="es">{n.data.title.es}</span>
-                </h3>
-                <p style="color: var(--muted);">
-                  <span data-lang-only="en">{n.data.summary.en}</span>
-                  <span data-lang-only="es">{n.data.summary.es}</span>
-                </p>
-              </div>
-              <span class="note-date">
-                {n.data.date.toISOString().slice(0, 10)}
-              </span>
+
+        <h1>
+          <span data-lang-only="en">{entry.data.title.en}</span>
+          <span data-lang-only="es">{entry.data.title.es}</span>
+        </h1>
+        <p style="font-size: 1.05rem; color: var(--muted);">
+          <span data-lang-only="en">{entry.data.tagline.en}</span>
+          <span data-lang-only="es">{entry.data.tagline.es}</span>
+        </p>
+
+        <div class="tags" style="margin: 1rem 0 1.5rem;">
+          {entry.data.stack.map((t) => <span class="tag">{t}</span>)}
+        </div>
+
+        <div class="hero-actions" style="margin-bottom: 2rem;">
+          {entry.data.repoUrl && (
+            <a href={entry.data.repoUrl} target="_blank" rel="noreferrer" class="btn-secondary">
+              <span data-lang-only="en">Source Code ↗</span>
+              <span data-lang-only="es">Código Fuente ↗</span>
             </a>
-          ))}
+          )}
+          {entry.data.liveUrl && (
+            <a href={entry.data.liveUrl} target="_blank" rel="noreferrer" class="btn-play">
+              <span data-lang-only="en">Live Demo ↗</span>
+              <span data-lang-only="es">Demo en Vivo ↗</span>
+            </a>
+          )}
+          <a href={`/play?enter=${entry.id}`} class="btn-secondary" data-astro-reload>
+            <span data-lang-only="en">Enter house in 8-bit World →</span>
+            <span data-lang-only="es">Entrar a la casa en Mundo 8-bit →</span>
+          </a>
         </div>
-      </section>
-    )}
 
-    {entry.data.basement && (
-      <section style="margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
-        <div class="eyebrow">{entry.data.basement.label}</div>
         <h2>
-          <span data-lang-only="en">{entry.data.basement.title.en}</span>
-          <span data-lang-only="es">{entry.data.basement.title.es}</span>
+          <span data-lang-only="en">Impact &amp; Delivery</span>
+          <span data-lang-only="es">Impacto y Entrega</span>
         </h2>
-        {entry.data.basement.stations.map((st) => (
-          <div style="margin-bottom: 1.25rem;">
-            <h3 style="font-size: 1.05rem; margin: 0 0 0.4rem;">
-              <span data-lang-only="en">{st.title.en}</span>
-              <span data-lang-only="es">{st.title.es}</span>
-            </h3>
-            <ul>
-              {st.bullets.map((b) => (
-                <li>
-                  <span data-lang-only="en">{b.en}</span>
-                  <span data-lang-only="es">{b.es}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </section>
-    )}
+        <ul>
+          {entry.data.impact.map((item) => (
+            <li>
+              <span data-lang-only="en">{item.en}</span>
+              <span data-lang-only="es">{item.es}</span>
+            </li>
+          ))}
+        </ul>
 
-    <section style="margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
-      <p style="margin: 0 0 0.9rem; color: var(--muted); font-size: 0.95rem;">
-        <span data-lang-only="en">
-          Available for remote roles &amp; freelance projects. Full CV &amp; references available on request.
-        </span>
-        <span data-lang-only="es">
-          Disponible para roles remotos y proyectos freelance. CV completo y referencias disponibles a solicitud.
-        </span>
-      </p>
-      <div class="hero-actions">
-        <a href="https://www.linkedin.com/in/gianvc" target="_blank" rel="noreferrer" class="btn-secondary">
-          <span data-lang-only="en">Message on LinkedIn ↗</span>
-          <span data-lang-only="es">Escribir por LinkedIn ↗</span>
-        </a>
-        <a href="/#projects" class="btn-secondary">
-          <span data-lang-only="en">All Projects</span>
-          <span data-lang-only="es">Todos los Proyectos</span>
-        </a>
-      </div>
-    </section>
-  </article>
+        <h2>
+          <span data-lang-only="en">Architecture &amp; Decisions</span>
+          <span data-lang-only="es">Arquitectura y Decisiones</span>
+        </h2>
+        <ul>
+          {entry.data.architecture.map((item) => (
+            <li>
+              <span data-lang-only="en">{item.en}</span>
+              <span data-lang-only="es">{item.es}</span>
+            </li>
+          ))}
+        </ul>
+
+        <Content />
+
+        {relatedNotes.length > 0 && (
+          <section class="related-notes" style="margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
+            <div class="section-header" style="margin-bottom: 1rem;">
+              <h2 style="margin: 0;">
+                <span data-lang-only="en">Related Notes</span>
+                <span data-lang-only="es">Notas relacionadas</span>
+              </h2>
+              <span class="section-sub">
+                <span data-lang-only="en">{relatedNotes.length} {relatedNotes.length === 1 ? 'post' : 'posts'}</span>
+                <span data-lang-only="es">{relatedNotes.length} {relatedNotes.length === 1 ? 'nota' : 'notas'}</span>
+              </span>
+            </div>
+            <div class="notes-list">
+              {relatedNotes.map((n) => (
+                <a href={`/notes/${n.id}`} class="note-row">
+                  <div>
+                    <h3>
+                      <span data-lang-only="en">{n.data.title.en}</span>
+                      <span data-lang-only="es">{n.data.title.es}</span>
+                    </h3>
+                    <p style="color: var(--muted);">
+                      <span data-lang-only="en">{n.data.summary.en}</span>
+                      <span data-lang-only="es">{n.data.summary.es}</span>
+                    </p>
+                  </div>
+                  <span class="note-date">
+                    {n.data.date.toISOString().slice(0, 10)}
+                  </span>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {entry.data.basement && (
+          <section style="margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
+            <div class="eyebrow">{entry.data.basement.label}</div>
+            <h2>
+              <span data-lang-only="en">{entry.data.basement.title.en}</span>
+              <span data-lang-only="es">{entry.data.basement.title.es}</span>
+            </h2>
+            {entry.data.basement.stations.map((st) => (
+              <div style="margin-bottom: 1.25rem;">
+                <h3 style="font-size: 1.05rem; margin: 0 0 0.4rem;">
+                  <span data-lang-only="en">{st.title.en}</span>
+                  <span data-lang-only="es">{st.title.es}</span>
+                </h3>
+                <ul>
+                  {st.bullets.map((b) => (
+                    <li>
+                      <span data-lang-only="en">{b.en}</span>
+                      <span data-lang-only="es">{b.es}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </section>
+        )}
+
+        <section style="margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
+          <p style="margin: 0 0 0.9rem; color: var(--muted); font-size: 0.95rem;">
+            <span data-lang-only="en">
+              Available for remote roles &amp; freelance projects. Full CV &amp; references available on request.
+            </span>
+            <span data-lang-only="es">
+              Disponible para roles remotos y proyectos freelance. CV completo y referencias disponibles a solicitud.
+            </span>
+          </p>
+          <div class="hero-actions">
+            <a href="https://www.linkedin.com/in/gianvc" target="_blank" rel="noreferrer" class="btn-secondary">
+              <span data-lang-only="en">Message on LinkedIn ↗</span>
+              <span data-lang-only="es">Escribir por LinkedIn ↗</span>
+            </a>
+            <a href="/#projects" class="btn-secondary">
+              <span data-lang-only="en">All Projects</span>
+              <span data-lang-only="es">Todos los Proyectos</span>
+            </a>
+          </div>
+        </section>
+      </article>
+    </CartridgeWindow>
+  </div>
 </BaseLayout>

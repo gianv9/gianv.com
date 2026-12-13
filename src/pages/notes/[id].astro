@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import CartridgeWindow from '../../components/CartridgeWindow.astro';
 
 export async function getStaticPaths() {
   const notes = await getCollection('notes');
@@ -12,22 +13,58 @@ export async function getStaticPaths() {
 
 const { entry } = Astro.props;
 const { Content } = await render(entry);
+
+const linkedProject = entry.data.project
+  ? (await getCollection('projects')).find((p) => p.id === entry.data.project)
+  : undefined;
+
+const crumbs = linkedProject
+  ? [
+      { label: { en: 'SYS.MAP', es: 'SYS.MAP' }, href: '/' },
+      { label: { en: 'Projects', es: 'Proyectos' }, href: '/#projects' },
+      { label: linkedProject.data.title, href: `/projects/${linkedProject.id}` },
+      { label: { en: 'Notes', es: 'Notas' }, href: '/#notes' },
+      { label: entry.data.title },
+    ]
+  : [
+      { label: { en: 'SYS.MAP', es: 'SYS.MAP' }, href: '/' },
+      { label: { en: 'Notes', es: 'Notas' }, href: '/#notes' },
+      { label: entry.data.title },
+    ];
 ---
 
 <BaseLayout title={`${entry.data.title.en} — gianv.com`} description={entry.data.summary.en}>
-  <article class="container prose">
-    <a href="/#notes" class="back-link">
-      <span data-lang-only="en">← Back to notes</span>
-      <span data-lang-only="es">← Volver a notas</span>
-    </a>
-    <div class="eyebrow">{entry.data.date.toISOString().slice(0, 10)}</div>
-    <h1>
-      <span data-lang-only="en">{entry.data.title.en}</span>
-      <span data-lang-only="es">{entry.data.title.es}</span>
-    </h1>
-    <div class="tags" style="margin: 0.75rem 0 1.75rem;">
-      {entry.data.tags.map((t) => <span class="tag">#{t}</span>)}
-    </div>
-    <Content />
-  </article>
+  <div class="container">
+    <CartridgeWindow crumbs={crumbs} ariaLabel={entry.data.title.en}>
+      <a
+        href={linkedProject ? `/projects/${linkedProject.id}` : '/#notes'}
+        class="gb-console-all"
+        slot="bar-action"
+      >
+        {linkedProject ? (
+          <>
+            <span data-lang-only="en">← PROJECT</span>
+            <span data-lang-only="es">← PROYECTO</span>
+          </>
+        ) : (
+          <>
+            <span data-lang-only="en">← NOTES</span>
+            <span data-lang-only="es">← NOTAS</span>
+          </>
+        )}
+      </a>
+
+      <article class="prose gb-window-prose">
+        <div class="eyebrow">{entry.data.date.toISOString().slice(0, 10)}</div>
+        <h1>
+          <span data-lang-only="en">{entry.data.title.en}</span>
+          <span data-lang-only="es">{entry.data.title.es}</span>
+        </h1>
+        <div class="tags" style="margin: 0.75rem 0 1.75rem;">
+          {entry.data.tags.map((t) => <span class="tag">#{t}</span>)}
+        </div>
+        <Content />
+      </article>
+    </CartridgeWindow>
+  </div>
 </BaseLayout>

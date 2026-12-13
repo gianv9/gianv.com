@@ -61,8 +61,14 @@ try {
       await page.screenshot({ path: `${SHOT_DIR}/home-${vp.name}.png` });
     }
 
-    // Test EN/ES toggle on home
+    // Test EN/ES toggle on home + one-page cartridge accordion & soft drill-down
     await page.goto(`${BASE_URL}/`, { waitUntil: 'networkidle' });
+    const initiallyOpen = await page.getAttribute('#consoleDrawer', 'data-open');
+    const expectedInitial = vp.width >= 720 ? 'true' : 'false';
+    if (initiallyOpen !== expectedInitial) {
+      console.error(`FAIL [${vp.name}] home cartridge drawer expected data-open=${expectedInitial} (got: ${initiallyOpen})`);
+      failed = true;
+    }
     const before = await page.evaluate(() => document.documentElement.dataset.lang);
     await page.click('#langToggle');
     const after = await page.evaluate(() => document.documentElement.dataset.lang);
@@ -71,16 +77,69 @@ try {
       failed = true;
     }
 
+    // Verify module switching pushes history & Back steps cleanly inside /
+    await page.click('[data-console-tab="experience"]');
+    await page.waitForSelector('#consoleDrawer[data-open="true"]', { timeout: 3000 });
+    await page.click('[data-console-tab="projects"]');
+    await page.waitForSelector('#consoleDrawer[data-open="true"]', { timeout: 3000 });
+    await page.goBack();
+    await page.waitForTimeout(200);
+    const backHash = await page.evaluate(() => window.location.hash);
+    if (backHash !== '#experience') {
+      console.error(`FAIL [${vp.name}] browser Back did not step back to #experience (got: ${backHash})`);
+      failed = true;
+    }
+    await page.click('[data-console-tab="projects"]');
+    await page.waitForFunction(() => {
+      const txt = document.getElementById('consoleCrumbs')?.textContent || '';
+      return txt.includes('SYS.MAP') && (txt.includes('Projects') || txt.includes('Proyectos'));
+    }, { timeout: 3000 });
+    if (SHOT_DIR) {
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: `${SHOT_DIR}/home-projects-open-${vp.name}.png` });
+    }
+
+    // Soft-navigate to /projects/lab-infra-iac via ClientRouter & verify lang persists
+    await Promise.all([
+      page.waitForURL('**/projects/lab-infra-iac', { timeout: 5000 }),
+      page.click('#projects a[href="/projects/lab-infra-iac"]'),
+    ]);
+    await page.waitForLoadState('networkidle');
+    const langAfterNav = await page.evaluate(() => document.documentElement.dataset.lang);
+    if (langAfterNav !== after) {
+      console.error(`FAIL [${vp.name}] data-lang reset after ClientRouter nav (expected ${after}, got ${langAfterNav})`);
+      failed = true;
+    }
+
     // Test Related Notes & retro diagram on /projects/lab-infra-iac
-    await page.goto(`${BASE_URL}/projects/lab-infra-iac`, { waitUntil: 'networkidle' });
     const labChecks = await page.evaluate(() => ({
       relatedNotes: document.querySelectorAll('.related-notes .note-row').length,
       diagrams: document.querySelectorAll('.gb-diagram').length,
+      crumbs: document.querySelectorAll('.gb-crumb-item').length,
     }));
-    if (labChecks.relatedNotes < 3 || labChecks.diagrams < 2) {
+    if (labChecks.relatedNotes < 3 || labChecks.diagrams < 2 || labChecks.crumbs < 3) {
       console.error(`FAIL [${vp.name}] /projects/lab-infra-iac checks failed:`, labChecks);
       failed = true;
     }
+    if (SHOT_DIR) {
+      await page.screenshot({ path: `${SHOT_DIR}/project-window-${vp.name}.png` });
+    }
+
+    // Drill down into a related note & verify 5-level canonical breadcrumb + browser Back
+    await Promise.all([
+      page.waitForURL('**/notes/**', { timeout: 5000 }),
+      page.locator('.related-notes .note-row').first().click(),
+    ]);
+    await page.waitForLoadState('networkidle');
+    const noteCrumbs = await page.locator('.gb-crumb-item').count();
+    if (noteCrumbs < 5) {
+      console.error(`FAIL [${vp.name}] project-linked note should have 5 breadcrumb items (got ${noteCrumbs})`);
+      failed = true;
+    }
+    await Promise.all([
+      page.waitForURL('**/projects/lab-infra-iac', { timeout: 5000 }),
+      page.goBack(),
+    ]);
 
     // Test /play: enter Finanzen house & open IMPACT animated scene
     await page.goto(`${BASE_URL}/play?enter=finanzen`, { waitUntil: 'networkidle' });

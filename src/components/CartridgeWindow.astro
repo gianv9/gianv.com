@@ -1,0 +1,103 @@
+---
+export interface BreadcrumbItem {
+  label: { en: string; es: string };
+  href?: string;
+}
+
+interface Props {
+  crumbs: BreadcrumbItem[];
+  showAllToggle?: boolean;
+  open?: boolean;
+  ariaLabel?: string;
+  id?: string;
+}
+
+const {
+  crumbs,
+  showAllToggle = false,
+  open = true,
+  ariaLabel = 'Portfolio cartridge window',
+  id,
+} = Astro.props;
+
+// Parent crumb for compact mobile back button when trail has >= 2 items
+const parentCrumb = crumbs.length >= 2 ? crumbs[crumbs.length - 2] : null;
+const currentCrumb = crumbs[crumbs.length - 1];
+---
+
+<section
+  id={id}
+  class:list={['gb-console', 'gb-window', { 'is-detail': open && !showAllToggle }]}
+  aria-label={ariaLabel}
+  transition:animate="none"
+>
+  <div class="gb-console-bar">
+    <nav class="gb-crumbs-nav" aria-label="Breadcrumb">
+      <ol class="gb-crumbs" id={showAllToggle ? 'consoleCrumbs' : undefined}>
+        {crumbs.map((c, idx) => {
+          const isLast = idx === crumbs.length - 1;
+          return (
+            <li class="gb-crumb-item">
+              {idx > 0 && <span class="gb-crumb-sep" aria-hidden="true">›</span>}
+              {c.href && !isLast ? (
+                <a href={c.href} class="gb-crumb-link">
+                  <span data-lang-only="en">{c.label.en}</span>
+                  <span data-lang-only="es">{c.label.es}</span>
+                </a>
+              ) : (
+                <span class="gb-crumb-current" aria-current={isLast ? 'page' : undefined}>
+                  <span data-lang-only="en">{c.label.en}</span>
+                  <span data-lang-only="es">{c.label.es}</span>
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+
+      {parentCrumb && (
+        <div class="gb-crumbs-mobile">
+          <a href={parentCrumb.href || '/'} class="gb-crumb-back">
+            <span aria-hidden="true">←</span>
+            <span data-lang-only="en">{parentCrumb.label.en}</span>
+            <span data-lang-only="es">{parentCrumb.label.es}</span>
+          </a>
+          <span class="gb-crumb-sep" aria-hidden="true">›</span>
+          <span class="gb-crumb-current" aria-current="page">
+            <span data-lang-only="en">{currentCrumb.label.en}</span>
+            <span data-lang-only="es">{currentCrumb.label.es}</span>
+          </span>
+        </div>
+      )}
+    </nav>
+
+    <div class="gb-console-bar-actions">
+      {showAllToggle ? (
+        <>
+          <button
+            type="button"
+            class="gb-console-close"
+            id="consoleClose"
+            hidden
+            aria-label="Collapse module"
+          >
+            <span data-lang-only="en">× CLOSE</span>
+            <span data-lang-only="es">× CERRAR</span>
+          </button>
+          <button type="button" class="gb-console-all" id="consoleShowAll" aria-pressed="false">
+            <span data-lang-only="en">VIEW ALL</span>
+            <span data-lang-only="es">VER TODO</span>
+          </button>
+        </>
+      ) : (
+        <slot name="bar-action" />
+      )}
+    </div>
+  </div>
+
+  <div class="gb-window-body" transition:name="console-stage">
+    <slot />
+  </div>
+
+  <slot name="footer" />
+</section>

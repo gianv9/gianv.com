@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import CartridgeWindow from '../components/CartridgeWindow.astro';
 
 const projects = (await getCollection('projects')).sort(
   (a, b) => a.data.order - b.data.order
@@ -19,7 +20,7 @@ const statusLabel: Record<string, { en: string; es: string }> = {
 
 <BaseLayout title="gianv.com — Tech Leadership, AI Agents & Cloud Infra">
   <div class="container">
-    <section class="hero">
+    <section class="hero hero-compact">
       <div class="eyebrow">
         <span data-lang-only="en">GIAN · TECH LEAD · PROJECT DELIVERY &amp; AI-AUGMENTED SOLUTIONS</span>
         <span data-lang-only="es">GIAN · LÍDER TÉCNICO · GESTIÓN DE PROYECTOS Y SOLUCIONES CON IA</span>
@@ -41,13 +42,9 @@ const statusLabel: Record<string, { en: string; es: string }> = {
         </span>
       </p>
       <div class="hero-actions">
-        <a href="/play" class="btn-play">
+        <a href="/play" class="btn-play" data-astro-reload>
           <span data-lang-only="en">▶ ENTER 8-BIT WORLD</span>
           <span data-lang-only="es">▶ ENTRAR AL MUNDO 8-BIT</span>
-        </a>
-        <a href="#projects" class="btn-secondary">
-          <span data-lang-only="en">Browse Projects ↓</span>
-          <span data-lang-only="es">Ver Proyectos ↓</span>
         </a>
         <a href="https://www.linkedin.com/in/gianvc" target="_blank" rel="noreferrer" class="btn-secondary">
           LinkedIn ↗
@@ -55,20 +52,26 @@ const statusLabel: Record<string, { en: string; es: string }> = {
       </div>
     </section>
 
-    <section class="gb-console" aria-label="Interactive portfolio module map">
-      <div class="gb-console-bar">
-        <span class="gb-console-title">
-          <span data-lang-only="en">SYS.MAP · SELECT A MODULE</span>
-          <span data-lang-only="es">SYS.MAP · ELIGE UN MÓDULO</span>
-        </span>
-        <button type="button" class="gb-console-all" id="consoleShowAll" aria-pressed="false">
-          <span data-lang-only="en">VIEW ALL</span>
-          <span data-lang-only="es">VER TODO</span>
-        </button>
-      </div>
+    <CartridgeWindow
+      id="homeConsole"
+      crumbs={[{ label: { en: 'SYS.MAP', es: 'SYS.MAP' } }]}
+      showAllToggle={true}
+      open={false}
+      ariaLabel="Interactive portfolio cartridge console"
+    >
       <div class="gb-console-stage">
         <div class="gb-console-pipe" role="tablist" aria-label="Portfolio sections">
-          <button type="button" class="gb-console-node cyan" data-console-tab="experience" role="tab" aria-selected="false" aria-controls="experience">
+          <button
+            type="button"
+            class="gb-console-node cyan"
+            data-console-tab="experience"
+            data-label-en="Track Record"
+            data-label-es="Trayectoria"
+            role="tab"
+            aria-selected="false"
+            aria-expanded="false"
+            aria-controls="experience"
+          >
             <span class="gb-console-tag">
               <span class="px-icon" aria-hidden="true" style="--icon:url(/icons/pixel/zap.svg)"></span>
               <span>01 · TRACK</span>
@@ -80,7 +83,17 @@ const statusLabel: Record<string, { en: string; es: string }> = {
             <span class="gb-console-sub">7+ yrs · 300+ TPS · ~7×</span>
           </button>
           <div class="gb-console-arrow" aria-hidden="true">▶</div>
-          <button type="button" class="gb-console-node green is-active" data-console-tab="projects" role="tab" aria-selected="true" aria-controls="projects">
+          <button
+            type="button"
+            class="gb-console-node green"
+            data-console-tab="projects"
+            data-label-en="Projects"
+            data-label-es="Proyectos"
+            role="tab"
+            aria-selected="false"
+            aria-expanded="false"
+            aria-controls="projects"
+          >
             <span class="gb-console-tag">
               <span class="px-icon" aria-hidden="true" style="--icon:url(/icons/pixel/code.svg)"></span>
               <span>02 · BUILD</span>
@@ -95,7 +108,17 @@ const statusLabel: Record<string, { en: string; es: string }> = {
             </span>
           </button>
           <div class="gb-console-arrow" aria-hidden="true">▶</div>
-          <button type="button" class="gb-console-node purple" data-console-tab="notes" role="tab" aria-selected="false" aria-controls="notes">
+          <button
+            type="button"
+            class="gb-console-node purple"
+            data-console-tab="notes"
+            data-label-en="Notes"
+            data-label-es="Notas"
+            role="tab"
+            aria-selected="false"
+            aria-expanded="false"
+            aria-controls="notes"
+          >
             <span class="gb-console-tag">
               <span class="px-icon" aria-hidden="true" style="--icon:url(/icons/pixel/note.svg)"></span>
               <span>03 · LOGS</span>
@@ -110,7 +133,17 @@ const statusLabel: Record<string, { en: string; es: string }> = {
             </span>
           </button>
           <div class="gb-console-arrow" aria-hidden="true">▶</div>
-          <button type="button" class="gb-console-node amber" data-console-tab="contact" role="tab" aria-selected="false" aria-controls="contact">
+          <button
+            type="button"
+            class="gb-console-node amber"
+            data-console-tab="contact"
+            data-label-en="Work With Me"
+            data-label-es="Contacto"
+            role="tab"
+            aria-selected="false"
+            aria-expanded="false"
+            aria-controls="contact"
+          >
             <span class="gb-console-tag">
               <span class="px-icon" aria-hidden="true" style="--icon:url(/icons/pixel/message.svg)"></span>
               <span>04 · PING</span>
@@ -126,260 +159,391 @@ const statusLabel: Record<string, { en: string; es: string }> = {
           </button>
         </div>
       </div>
-      <div class="gb-console-foot">
-        <span>
-          <span data-lang-only="en"><b>TIP:</b> click any module to open it below, or hit <b>VIEW ALL</b> for full scroll.</span>
-          <span data-lang-only="es"><b>TIP:</b> haz clic en un módulo para abrirlo abajo, o pulsa <b>VER TODO</b> para ver todo.</span>
-        </span>
-        <span>
-          <span data-lang-only="en"><b>MODE:</b> interactive classic</span>
-          <span data-lang-only="es"><b>MODO:</b> clásico interactivo</span>
-        </span>
-      </div>
-    </section>
 
-    <section id="experience" class="section" data-console-panel="experience">
-      <div class="section-header">
-        <h2 class="section-title">
-          <span data-lang-only="en">TRACK RECORD</span>
-          <span data-lang-only="es">TRAYECTORIA</span>
-        </h2>
-        <span class="section-sub">
-          <span data-lang-only="en">7+ yrs · UTC-4 · EU Citizen</span>
-          <span data-lang-only="es">7+ años · UTC-4 · Ciudadano UE</span>
-        </span>
-      </div>
+      <div class="gb-drawer" id="consoleDrawer" data-open="false">
+        <div class="gb-drawer-inner">
+          <div class="gb-drawer-content">
+            <section id="experience" class="section gb-panel" data-console-panel="experience" hidden="until-found">
+              <div class="section-header">
+                <h2 class="section-title" tabindex="-1">
+                  <span data-lang-only="en">TRACK RECORD</span>
+                  <span data-lang-only="es">TRAYECTORIA</span>
+                </h2>
+                <span class="section-sub">
+                  <span data-lang-only="en">7+ yrs · UTC-4 · EU Citizen</span>
+                  <span data-lang-only="es">7+ años · UTC-4 · Ciudadano UE</span>
+                </span>
+              </div>
 
-      <div class="stats-grid" style="margin-bottom: 1.25rem;">
-        <div class="stat-box">
-          <div class="stat-val">300+ TPS</div>
-          <div class="stat-label">
-            <span data-lang-only="en">ISO 8583 transactional switch designed &amp; stress-tested in production</span>
-            <span data-lang-only="es">Switch transaccional ISO 8583 diseñado y validado en producción</span>
-          </div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-val">4,800+</div>
-          <div class="stat-label">
-            <span data-lang-only="en">Registered users on Finanzen (co-founder &amp; tech lead, Google Play)</span>
-            <span data-lang-only="es">Usuarios registrados en Finanzen (cofundador y tech lead, Google Play)</span>
-          </div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-val">10+</div>
-          <div class="stat-label">
-            <span data-lang-only="en">Parallel projects led; introduced Scrum &amp; built a 4-person autonomous ops unit</span>
-            <span data-lang-only="es">Proyectos simultáneos; implantación de Scrum y unidad de ops autónoma de 4 personas</span>
-          </div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-val">~7×</div>
-          <div class="stat-label">
-            <span data-lang-only="en">Cost reduction via empirical model evaluation on anonymized E2E evals</span>
-            <span data-lang-only="es">Reducción de costo mediante evaluación empírica de modelos en evals E2E anonimizadas</span>
-          </div>
-        </div>
-      </div>
+              <div class="stats-grid" style="margin-bottom: 1.25rem;">
+                <div class="stat-box gb-stagger" style="--i: 0;">
+                  <div class="stat-val">300+ TPS</div>
+                  <div class="stat-label">
+                    <span data-lang-only="en">ISO 8583 transactional switch designed &amp; stress-tested in production</span>
+                    <span data-lang-only="es">Switch transaccional ISO 8583 diseñado y validado en producción</span>
+                  </div>
+                </div>
+                <div class="stat-box gb-stagger" style="--i: 1;">
+                  <div class="stat-val">4,800+</div>
+                  <div class="stat-label">
+                    <span data-lang-only="en">Registered users on Finanzen (co-founder &amp; tech lead, Google Play)</span>
+                    <span data-lang-only="es">Usuarios registrados en Finanzen (cofundador y tech lead, Google Play)</span>
+                  </div>
+                </div>
+                <div class="stat-box gb-stagger" style="--i: 2;">
+                  <div class="stat-val">10+</div>
+                  <div class="stat-label">
+                    <span data-lang-only="en">Parallel projects led; introduced Scrum &amp; built a 4-person autonomous ops unit</span>
+                    <span data-lang-only="es">Proyectos simultáneos; implantación de Scrum y unidad de ops autónoma de 4 personas</span>
+                  </div>
+                </div>
+                <div class="stat-box gb-stagger" style="--i: 3;">
+                  <div class="stat-val">~7×</div>
+                  <div class="stat-label">
+                    <span data-lang-only="en">Cost reduction via empirical model evaluation on anonymized E2E evals</span>
+                    <span data-lang-only="es">Reducción de costo mediante evaluación empírica de modelos en evals E2E anonimizadas</span>
+                  </div>
+                </div>
+              </div>
 
-      <div class="skills-grid">
-        <div class="skill-col">
-          <h3>
-            <span data-lang-only="en">LEADERSHIP &amp; DELIVERY</span>
-            <span data-lang-only="es">GESTIÓN Y LIDERAZGO</span>
-          </h3>
-          <p>
-            <span data-lang-only="en">Scrum, Kanban, sprint planning, requirements discovery, stakeholder alignment, team building, Taiga, GitHub Projects.</span>
-            <span data-lang-only="es">Scrum, Kanban, planificación de sprints, levantamiento de requerimientos, clientes y stakeholders, formación de equipos, Taiga, GitHub Projects.</span>
-          </p>
-        </div>
-        <div class="skill-col">
-          <h3>
-            <span data-lang-only="en">AI AGENTS &amp; AUTOMATION</span>
-            <span data-lang-only="es">IA Y AUTOMATIZACIÓN</span>
-          </h3>
-          <p>
-            <span data-lang-only="en">Conversational AI agents, Spring AI, MCP, deterministic guardrails, empirical model evaluation, n8n, AI-assisted engineering with tests &amp; CI.</span>
-            <span data-lang-only="es">Agentes conversacionales, Spring AI, MCP, guardrails en código, evaluación empírica de modelos, n8n, ingeniería asistida por IA con pruebas y CI.</span>
-          </p>
-        </div>
-        <div class="skill-col">
-          <h3>
-            <span data-lang-only="en">BACKEND, CLOUD &amp; IAC</span>
-            <span data-lang-only="es">BACKEND, CLOUD E IAC</span>
-          </h3>
-          <p>
-            <span data-lang-only="en">Java 21, Spring Boot, REST/SOAP, ISO 8583, Redis, MongoDB, PostgreSQL, Docker, GitHub Actions, GCP, Terraform, Ansible, Linux.</span>
-            <span data-lang-only="es">Java 21, Spring Boot, APIs REST/SOAP, ISO 8583, Redis, MongoDB, PostgreSQL, Docker, GitHub Actions, GCP, Terraform, Ansible, Linux.</span>
-          </p>
-        </div>
-      </div>
-    </section>
+              <div class="skills-grid">
+                <div class="skill-col gb-stagger" style="--i: 4;">
+                  <h3>
+                    <span data-lang-only="en">LEADERSHIP &amp; DELIVERY</span>
+                    <span data-lang-only="es">GESTIÓN Y LIDERAZGO</span>
+                  </h3>
+                  <p>
+                    <span data-lang-only="en">Scrum, Kanban, sprint planning, requirements discovery, stakeholder alignment, team building, Taiga, GitHub Projects.</span>
+                    <span data-lang-only="es">Scrum, Kanban, planificación de sprints, levantamiento de requerimientos, clientes y stakeholders, formación de equipos, Taiga, GitHub Projects.</span>
+                  </p>
+                </div>
+                <div class="skill-col gb-stagger" style="--i: 5;">
+                  <h3>
+                    <span data-lang-only="en">AI AGENTS &amp; AUTOMATION</span>
+                    <span data-lang-only="es">IA Y AUTOMATIZACIÓN</span>
+                  </h3>
+                  <p>
+                    <span data-lang-only="en">Conversational AI agents, Spring AI, MCP, deterministic guardrails, empirical model evaluation, n8n, AI-assisted engineering with tests &amp; CI.</span>
+                    <span data-lang-only="es">Agentes conversacionales, Spring AI, MCP, guardrails en código, evaluación empírica de modelos, n8n, ingeniería asistida por IA con pruebas y CI.</span>
+                  </p>
+                </div>
+                <div class="skill-col gb-stagger" style="--i: 6;">
+                  <h3>
+                    <span data-lang-only="en">BACKEND, CLOUD &amp; IAC</span>
+                    <span data-lang-only="es">BACKEND, CLOUD E IAC</span>
+                  </h3>
+                  <p>
+                    <span data-lang-only="en">Java 21, Spring Boot, REST/SOAP, ISO 8583, Redis, MongoDB, PostgreSQL, Docker, GitHub Actions, GCP, Terraform, Ansible, Linux.</span>
+                    <span data-lang-only="es">Java 21, Spring Boot, APIs REST/SOAP, ISO 8583, Redis, MongoDB, PostgreSQL, Docker, GitHub Actions, GCP, Terraform, Ansible, Linux.</span>
+                  </p>
+                </div>
+              </div>
+            </section>
 
-    <section id="projects" class="section" data-console-panel="projects">
-      <div class="section-header">
-        <h2 class="section-title">
-          <span data-lang-only="en">FEATURED PROJECTS</span>
-          <span data-lang-only="es">PROYECTOS DESTACADOS</span>
-        </h2>
-        <span class="section-sub">
-          {projects.length} · <a href="/play">
-            <span data-lang-only="en">visit in 8-bit →</span>
-            <span data-lang-only="es">visitar en 8-bit →</span>
-          </a>
-        </span>
-      </div>
+            <section id="projects" class="section gb-panel" data-console-panel="projects" hidden="until-found">
+              <div class="section-header">
+                <h2 class="section-title" tabindex="-1">
+                  <span data-lang-only="en">FEATURED PROJECTS</span>
+                  <span data-lang-only="es">PROYECTOS DESTACADOS</span>
+                </h2>
+                <span class="section-sub">
+                  {projects.length} · <a href="/play" data-astro-reload>
+                    <span data-lang-only="en">visit in 8-bit →</span>
+                    <span data-lang-only="es">visitar en 8-bit →</span>
+                  </a>
+                </span>
+              </div>
 
-      <div class="grid">
-        {projects.map((p) => (
-          <a href={`/projects/${p.id}`} class="card">
-            <div class="card-top">
-              <span>{p.data.year}</span>
-              <span class="badge">
-                <span data-lang-only="en">{statusLabel[p.data.status]?.en ?? p.data.status}</span>
-                <span data-lang-only="es">{statusLabel[p.data.status]?.es ?? p.data.status}</span>
-              </span>
-            </div>
-            <h3>
-              <span data-lang-only="en">{p.data.title.en}</span>
-              <span data-lang-only="es">{p.data.title.es}</span>
-            </h3>
-            <p>
-              <span data-lang-only="en">{p.data.tagline.en}</span>
-              <span data-lang-only="es">{p.data.tagline.es}</span>
-            </p>
-            <div class="tags">
-              {p.data.stack.slice(0, 4).map((t) => (
-                <span class="tag">{t}</span>
-              ))}
-            </div>
-          </a>
-        ))}
-      </div>
-    </section>
+              <div class="grid">
+                {projects.map((p, idx) => (
+                  <a href={`/projects/${p.id}`} class="card gb-stagger" style={`--i: ${idx};`}>
+                    <div class="card-top">
+                      <span>{p.data.year}</span>
+                      <span class="badge">
+                        <span data-lang-only="en">{statusLabel[p.data.status]?.en ?? p.data.status}</span>
+                        <span data-lang-only="es">{statusLabel[p.data.status]?.es ?? p.data.status}</span>
+                      </span>
+                    </div>
+                    <h3>
+                      <span data-lang-only="en">{p.data.title.en}</span>
+                      <span data-lang-only="es">{p.data.title.es}</span>
+                    </h3>
+                    <p>
+                      <span data-lang-only="en">{p.data.tagline.en}</span>
+                      <span data-lang-only="es">{p.data.tagline.es}</span>
+                    </p>
+                    <div class="tags">
+                      {p.data.stack.slice(0, 4).map((t) => (
+                        <span class="tag">{t}</span>
+                      ))}
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </section>
 
-    <section id="notes" class="section" data-console-panel="notes">
-      <div class="section-header">
-        <h2 class="section-title">
-          <span data-lang-only="en">QUEST LOG / NOTES</span>
-          <span data-lang-only="es">BITÁCORA / NOTAS</span>
-        </h2>
-        <span class="section-sub">
-          <span data-lang-only="en">{notes.length} posts</span>
-          <span data-lang-only="es">{notes.length} notas</span>
-        </span>
-      </div>
+            <section id="notes" class="section gb-panel" data-console-panel="notes" hidden="until-found">
+              <div class="section-header">
+                <h2 class="section-title" tabindex="-1">
+                  <span data-lang-only="en">QUEST LOG / NOTES</span>
+                  <span data-lang-only="es">BITÁCORA / NOTAS</span>
+                </h2>
+                <span class="section-sub">
+                  <span data-lang-only="en">{notes.length} posts</span>
+                  <span data-lang-only="es">{notes.length} notas</span>
+                </span>
+              </div>
 
-      <div class="notes-list">
-        {notes.map((n) => (
-          <a href={`/notes/${n.id}`} class="note-row">
-            <div>
-              <h3>
-                <span data-lang-only="en">{n.data.title.en}</span>
-                <span data-lang-only="es">{n.data.title.es}</span>
-              </h3>
-              <p>
-                <span data-lang-only="en">{n.data.summary.en}</span>
-                <span data-lang-only="es">{n.data.summary.es}</span>
+              <div class="notes-list">
+                {notes.map((n, idx) => (
+                  <a href={`/notes/${n.id}`} class="note-row gb-stagger" style={`--i: ${idx};`}>
+                    <div>
+                      <h3>
+                        <span data-lang-only="en">{n.data.title.en}</span>
+                        <span data-lang-only="es">{n.data.title.es}</span>
+                      </h3>
+                      <p>
+                        <span data-lang-only="en">{n.data.summary.en}</span>
+                        <span data-lang-only="es">{n.data.summary.es}</span>
+                      </p>
+                    </div>
+                    <span class="note-date">
+                      {n.data.date.toISOString().slice(0, 10)}
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </section>
+
+            <section id="contact" class="section gb-panel" data-console-panel="contact" hidden="until-found">
+              <div class="section-header">
+                <h2 class="section-title" tabindex="-1">
+                  <span data-lang-only="en">WORK WITH ME</span>
+                  <span data-lang-only="es">TRABAJEMOS JUNTOS</span>
+                </h2>
+                <span class="section-sub">
+                  <span data-lang-only="en">UTC-4 · EU Citizen · EN / ES</span>
+                  <span data-lang-only="es">UTC-4 · Ciudadano UE · EN / ES</span>
+                </span>
+              </div>
+
+              <p style="color: var(--muted); max-width: 640px; margin: 0 0 1.25rem;">
+                <span data-lang-only="en">
+                  Available for remote roles and freelance projects in technical delivery, AI agents, and cloud automation.
+                  Full CV &amp; references available on request.
+                </span>
+                <span data-lang-only="es">
+                  Disponible para roles remotos y proyectos freelance en gestión técnica, agentes de IA y automatización cloud.
+                  CV completo y referencias disponibles a solicitud.
+                </span>
               </p>
-            </div>
-            <span class="note-date">
-              {n.data.date.toISOString().slice(0, 10)}
-            </span>
-          </a>
-        ))}
-      </div>
-    </section>
 
-    <section id="contact" class="section" data-console-panel="contact">
-      <div class="section-header">
-        <h2 class="section-title">
-          <span data-lang-only="en">WORK WITH ME</span>
-          <span data-lang-only="es">TRABAJEMOS JUNTOS</span>
-        </h2>
-        <span class="section-sub">
-          <span data-lang-only="en">UTC-4 · EU Citizen · EN / ES</span>
-          <span data-lang-only="es">UTC-4 · Ciudadano UE · EN / ES</span>
-        </span>
+              <div class="hero-actions">
+                <a href="https://www.linkedin.com/in/gianvc" target="_blank" rel="noreferrer" class="btn-secondary">
+                  <span data-lang-only="en">Message on LinkedIn ↗</span>
+                  <span data-lang-only="es">Escribir por LinkedIn ↗</span>
+                </a>
+              </div>
+            </section>
+          </div>
+        </div>
       </div>
 
-      <p style="color: var(--muted); max-width: 640px; margin: 0 0 1.25rem;">
-        <span data-lang-only="en">
-          Available for remote roles and freelance projects in technical delivery, AI agents, and cloud automation.
-          Full CV &amp; references available on request.
+      <div class="gb-console-foot" slot="footer">
+        <span>
+          <span data-lang-only="en"><b>TIP:</b> select a module to expand inside this window, or hit <b>VIEW ALL</b>.</span>
+          <span data-lang-only="es"><b>TIP:</b> elige un módulo para abrirlo aquí, o pulsa <b>VER TODO</b>.</span>
         </span>
-        <span data-lang-only="es">
-          Disponible para roles remotos y proyectos freelance en gestión técnica, agentes de IA y automatización cloud.
-          CV completo y referencias disponibles a solicitud.
+        <span>
+          <span data-lang-only="en"><b>MODE:</b> cartridge one-page</span>
+          <span data-lang-only="es"><b>MODO:</b> cartucho one-page</span>
         </span>
-      </p>
-
-      <div class="hero-actions">
-        <a href="https://www.linkedin.com/in/gianvc" target="_blank" rel="noreferrer" class="btn-secondary">
-          <span data-lang-only="en">Message on LinkedIn ↗</span>
-          <span data-lang-only="es">Escribir por LinkedIn ↗</span>
-        </a>
       </div>
-    </section>
+    </CartridgeWindow>
   </div>
 
   <script is:inline>
     (function () {
-      const tabs = Array.from(document.querySelectorAll('[data-console-tab]'));
-      const panels = Array.from(document.querySelectorAll('[data-console-panel]'));
-      const showAllBtn = document.getElementById('consoleShowAll');
-      const validIds = new Set(panels.map((p) => p.getAttribute('data-console-panel')));
-      let current = 'projects';
+      function initHomeConsole() {
+        const root = document.getElementById('homeConsole');
+        if (!root || root.dataset.bound === 'true') return;
+        root.dataset.bound = 'true';
 
-      function setMode(mode, animate) {
-        current = mode;
-        const isAll = mode === 'all';
-        showAllBtn?.classList.toggle('is-active', isAll);
-        showAllBtn?.setAttribute('aria-pressed', String(isAll));
+        const tabs = Array.from(root.querySelectorAll('[data-console-tab]'));
+        const panels = Array.from(root.querySelectorAll('[data-console-panel]'));
+        const drawer = document.getElementById('consoleDrawer');
+        const showAllBtn = document.getElementById('consoleShowAll');
+        const closeBtn = document.getElementById('consoleClose');
+        const crumbsEl = document.getElementById('consoleCrumbs');
+        const validIds = new Set(panels.map((p) => p.getAttribute('data-console-panel')));
+        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        let current = 'closed';
 
+        const labelMap = {
+          all: { en: 'All Modules', es: 'Todo' },
+        };
         tabs.forEach((btn) => {
-          const active = !isAll && btn.getAttribute('data-console-tab') === mode;
-          btn.classList.toggle('is-active', active);
-          btn.setAttribute('aria-selected', String(active));
-        });
-
-        panels.forEach((panel) => {
-          const id = panel.getAttribute('data-console-panel');
-          const visible = isAll || id === mode;
-          panel.hidden = !visible;
-          panel.classList.toggle('is-panel-solo', !isAll && visible);
-          panel.classList.remove('is-entering');
-          if (visible && animate) {
-            void panel.offsetWidth;
-            panel.classList.add('is-entering');
+          const id = btn.getAttribute('data-console-tab');
+          if (id) {
+            labelMap[id] = {
+              en: btn.getAttribute('data-label-en') || id,
+              es: btn.getAttribute('data-label-es') || id,
+            };
           }
         });
-      }
 
-      tabs.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const target = btn.getAttribute('data-console-tab');
-          if (!target) return;
-          setMode(current === target ? 'all' : target, true);
-        });
-      });
-
-      showAllBtn?.addEventListener('click', () => {
-        setMode(current === 'all' ? 'projects' : 'all', true);
-      });
-
-      function syncFromHash() {
-        const hash = window.location.hash.replace(/^#/, '');
-        if (validIds.has(hash)) {
-          setMode(hash, true);
-          return true;
+        function renderCrumbs(mode) {
+          if (!crumbsEl) return;
+          if (mode === 'closed') {
+            crumbsEl.innerHTML =
+              '<li class="gb-crumb-item"><span class="gb-crumb-current" aria-current="page">SYS.MAP</span></li>';
+            return;
+          }
+          const lbl = labelMap[mode] || { en: mode, es: mode };
+          crumbsEl.innerHTML =
+            '<li class="gb-crumb-item">' +
+              '<button type="button" class="gb-crumb-btn" id="crumbRoot">SYS.MAP</button>' +
+            '</li>' +
+            '<li class="gb-crumb-item">' +
+              '<span class="gb-crumb-sep" aria-hidden="true">›</span>' +
+              '<span class="gb-crumb-current" aria-current="page">' +
+                '<span data-lang-only="en">' + lbl.en + '</span>' +
+                '<span data-lang-only="es">' + lbl.es + '</span>' +
+              '</span>' +
+            '</li>';
+          document.getElementById('crumbRoot')?.addEventListener('click', () => setMode('closed', true, 'push'));
         }
-        return false;
+
+        function applyDOM(mode, animate) {
+          const isOpen = mode !== 'closed';
+          const isAll = mode === 'all';
+
+          if (drawer) {
+            drawer.dataset.open = String(isOpen);
+            drawer.classList.toggle('is-open', isOpen);
+          }
+          if (showAllBtn) {
+            showAllBtn.classList.toggle('is-active', isAll);
+            showAllBtn.setAttribute('aria-pressed', String(isAll));
+          }
+          if (closeBtn) {
+            closeBtn.hidden = !isOpen;
+          }
+
+          tabs.forEach((btn) => {
+            const active = !isAll && btn.getAttribute('data-console-tab') === mode;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-selected', String(active));
+            btn.setAttribute('aria-expanded', String(active));
+          });
+
+          panels.forEach((panel) => {
+            const id = panel.getAttribute('data-console-panel');
+            const visible = isOpen && (isAll || id === mode);
+            if (visible) {
+              panel.removeAttribute('hidden');
+            } else {
+              panel.setAttribute('hidden', 'until-found');
+            }
+            panel.classList.toggle('is-panel-solo', !isAll && visible);
+            panel.classList.remove('is-entering');
+            if (visible && animate && !reduceMotion) {
+              void panel.offsetWidth;
+              panel.classList.add('is-entering');
+            }
+          });
+
+          renderCrumbs(mode);
+        }
+
+        function setMode(mode, animate, historyAction) {
+          const wasOpen = current !== 'closed';
+          const willBeOpen = mode !== 'closed';
+          current = mode;
+
+          if (historyAction === 'push' || historyAction === 'replace') {
+            const targetHash = validIds.has(mode) ? '#' + mode : mode === 'all' ? '#all' : '';
+            const targetUrl = targetHash || window.location.pathname;
+            if (window.location.hash !== targetHash) {
+              if (historyAction === 'push') {
+                history.pushState({ consoleMode: mode }, '', targetUrl);
+              } else {
+                history.replaceState({ consoleMode: mode }, '', targetUrl);
+              }
+            }
+          }
+
+          // Use same-document View Transition when switching between two open modules
+          if (animate && wasOpen && willBeOpen && document.startViewTransition && !reduceMotion) {
+            document.startViewTransition(() => applyDOM(mode, true));
+          } else {
+            applyDOM(mode, animate);
+          }
+        }
+
+        tabs.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-console-tab');
+            if (!target) return;
+            setMode(current === target ? 'closed' : target, true, 'push');
+          });
+        });
+
+        showAllBtn?.addEventListener('click', () => {
+          setMode(current === 'all' ? 'closed' : 'all', true, 'push');
+        });
+
+        closeBtn?.addEventListener('click', () => {
+          setMode('closed', true, 'push');
+        });
+
+        // Ctrl+F auto-reveal support for hidden="until-found"
+        panels.forEach((panel) => {
+          panel.addEventListener('beforematch', () => {
+            const id = panel.getAttribute('data-console-panel');
+            if (id && validIds.has(id)) setMode(id, false, 'none');
+          });
+        });
+
+        function syncFromUrl(animate) {
+          const hash = window.location.hash.replace(/^#/, '');
+          if (hash === 'all') {
+            setMode('all', animate, 'none');
+            return true;
+          }
+          if (validIds.has(hash)) {
+            setMode(hash, animate, 'none');
+            return true;
+          }
+          return false;
+        }
+
+        const onHistoryNav = () => {
+          if (!document.getElementById('homeConsole')) return;
+          if (!syncFromUrl(true)) {
+            setMode('closed', true, 'none');
+          }
+        };
+        if (window.__gianvHistoryHandler) {
+          window.removeEventListener('popstate', window.__gianvHistoryHandler);
+          window.removeEventListener('hashchange', window.__gianvHistoryHandler);
+        }
+        window.__gianvHistoryHandler = onHistoryNav;
+        window.addEventListener('popstate', onHistoryNav);
+        window.addEventListener('hashchange', onHistoryNav);
+
+        if (!syncFromUrl(false)) {
+          // Phones (<720px) start compact/collapsed; tablet & desktop open Projects by default
+          const defaultMode = window.innerWidth >= 720 ? 'projects' : 'closed';
+          setMode(defaultMode, false, 'none');
+        }
       }
 
-      window.addEventListener('hashchange', syncFromHash);
-      if (!syncFromHash()) {
-        setMode('projects', false);
+      if (!window.__gianvConsoleHook) {
+        window.__gianvConsoleHook = true;
+        document.addEventListener('astro:page-load', initHomeConsole);
       }
+      initHomeConsole();
     })();
   </script>
 </BaseLayout>
