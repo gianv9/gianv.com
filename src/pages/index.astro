@@ -264,10 +264,17 @@ const statusLabel: Record<string, { en: string; es: string }> = {
                         <span data-lang-only="es">{statusLabel[p.data.status]?.es ?? p.data.status}</span>
                       </span>
                     </div>
-                    <h3>
-                      <span data-lang-only="en">{p.data.title.en}</span>
-                      <span data-lang-only="es">{p.data.title.es}</span>
-                    </h3>
+                    <div class="card-title-row">
+                      {p.data.icon && (
+                        <span class="item-icon" aria-hidden="true">
+                          <span class="px-icon" style={`--icon:url(/icons/pixel/${p.data.icon}.svg)`}></span>
+                        </span>
+                      )}
+                      <h3>
+                        <span data-lang-only="en">{p.data.title.en}</span>
+                        <span data-lang-only="es">{p.data.title.es}</span>
+                      </h3>
+                    </div>
                     <p>
                       <span data-lang-only="en">{p.data.tagline.en}</span>
                       <span data-lang-only="es">{p.data.tagline.es}</span>
@@ -297,15 +304,22 @@ const statusLabel: Record<string, { en: string; es: string }> = {
               <div class="notes-list">
                 {notes.map((n, idx) => (
                   <a href={`/notes/${n.id}`} class="note-row gb-stagger" style={`--i: ${idx};`}>
-                    <div>
-                      <h3>
-                        <span data-lang-only="en">{n.data.title.en}</span>
-                        <span data-lang-only="es">{n.data.title.es}</span>
-                      </h3>
-                      <p>
-                        <span data-lang-only="en">{n.data.summary.en}</span>
-                        <span data-lang-only="es">{n.data.summary.es}</span>
-                      </p>
+                    <div class="note-row-main">
+                      {n.data.icon && (
+                        <span class="item-icon" aria-hidden="true">
+                          <span class="px-icon" style={`--icon:url(/icons/pixel/${n.data.icon}.svg)`}></span>
+                        </span>
+                      )}
+                      <div>
+                        <h3>
+                          <span data-lang-only="en">{n.data.title.en}</span>
+                          <span data-lang-only="es">{n.data.title.es}</span>
+                        </h3>
+                        <p>
+                          <span data-lang-only="en">{n.data.summary.en}</span>
+                          <span data-lang-only="es">{n.data.summary.es}</span>
+                        </p>
+                      </div>
                     </div>
                     <span class="note-date">
                       {n.data.date.toISOString().slice(0, 10)}

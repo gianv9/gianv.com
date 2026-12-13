@@ -7,6 +7,7 @@ tagline:
   es: Cofundada con un equipo de 4 personas — app móvil de finanzas multimoneda en Google Play con 4.800+ usuarios y una arquitectura cloud de mínimo mantenimiento.
 year: "2025–Present"
 status: active
+icon: coins
 role:
   en: Co-Founder & Tech Lead (team of 4)
   es: Cofundador y Líder Técnico (equipo de 4)

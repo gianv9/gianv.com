@@ -6,6 +6,7 @@ summary:
   en: Separating registrar, DNS, and static hosting with zero manual clicks and $11/yr renewals.
   es: Separar registrador, DNS y hosting estático sin clics manuales y con renovaciones de $11/año.
 date: 2026-12-04
+icon: globe
 project: lab-infra-iac
 showcase: dns
 tags:

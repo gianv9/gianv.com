@@ -7,6 +7,7 @@ tagline:
   es: Asistente multicanal (WhatsApp y Telegram) evolucionado de prototipo en n8n a una arquitectura portable y local-first donde la IA solo actúa vía una API controlada por MCP.
 year: "2025–2026"
 status: delivered
+icon: banknote
 role:
   en: Project Lead, Architect & AI Solutions Builder
   es: Líder de Proyecto, Arquitecto y Constructor de Soluciones IA

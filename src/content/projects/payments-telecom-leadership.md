@@ -7,6 +7,7 @@ tagline:
   es: Seis años resolviendo retos técnicos, organizacionales y humanos más allá del código — desde sistemas de pagos de alto volumen hasta mentoría de equipos, relación con clientes/proveedores y operaciones autónomas.
 year: "2019–2025"
 status: shipped
+icon: users
 role:
   en: Software Engineer → Tech & Operations Leadership
   es: Ingeniero de Software → Liderazgo Técnico y de Operaciones

@@ -6,6 +6,7 @@ summary:
   en: Moving from scattered bookmarks to a self-owned, offline-resilient workflow that captures, enriches, and auto-tags content into Zotero with strict privacy.
   es: Cómo pasé de acumular enlaces dispersos a tener un flujo propio, resiliente offline y con privacidad estricta que captura, enriquece y etiqueta contenido en Zotero.
 date: 2026-12-12
+icon: bookmark
 project: lab-infra-iac
 showcase: capture
 tags:

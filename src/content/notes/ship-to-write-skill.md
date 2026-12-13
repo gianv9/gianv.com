@@ -6,6 +6,7 @@ summary:
   en: How I turned portfolio updates into a repeatable, low-friction workflow across projects — with strict privacy guardrails and a mandatory private preview before publishing.
   es: Cómo convertí las actualizaciones de mi sitio en un flujo repetible y sin fricción desde cualquier proyecto — con reglas estrictas de privacidad y preview privado obligatorio antes de publicar.
 date: 2026-12-12
+icon: magic-edit
 tags:
   - workflow
   - ai-assisted

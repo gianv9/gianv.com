@@ -6,6 +6,7 @@ summary:
   en: Turning scattered VPS services into a portable, zero-trust Kubernetes lab with automated encrypted cloud backups — designed for real daily use and lift-and-shift freedom.
   es: Cómo pasé de servicios dispersos en VPS a un laboratorio Kubernetes portable y zero-trust con backups cifrados automáticos — pensado para uso diario real y libertad de lift-and-shift.
 date: 2026-12-12
+icon: server
 project: lab-infra-iac
 tags:
   - kubernetes

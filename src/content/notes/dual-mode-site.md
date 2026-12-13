@@ -6,6 +6,7 @@ summary:
   en: Keeping a portfolio fast and scannable for busy readers while still having fun with an interactive Game Boy world.
   es: Cómo mantener un portafolio rápido y serio para lectores con prisa sin renunciar a un mundo interactivo estilo Game Boy.
 date: 2026-12-04
+icon: gamepad
 tags:
   - web
   - astro

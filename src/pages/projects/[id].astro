@@ -49,10 +49,17 @@ const crumbs = [
           <span data-lang-only="es">{entry.data.role.es}</span>
         </div>
 
-        <h1>
-          <span data-lang-only="en">{entry.data.title.en}</span>
-          <span data-lang-only="es">{entry.data.title.es}</span>
-        </h1>
+        <div class="prose-title-row">
+          {entry.data.icon && (
+            <span class="item-icon" aria-hidden="true">
+              <span class="px-icon" style={`--icon:url(/icons/pixel/${entry.data.icon}.svg)`}></span>
+            </span>
+          )}
+          <h1>
+            <span data-lang-only="en">{entry.data.title.en}</span>
+            <span data-lang-only="es">{entry.data.title.es}</span>
+          </h1>
+        </div>
         <p style="font-size: 1.05rem; color: var(--muted);">
           <span data-lang-only="en">{entry.data.tagline.en}</span>
           <span data-lang-only="es">{entry.data.tagline.es}</span>
@@ -124,15 +131,22 @@ const crumbs = [
             <div class="notes-list">
               {relatedNotes.map((n) => (
                 <a href={`/notes/${n.id}`} class="note-row">
-                  <div>
-                    <h3>
-                      <span data-lang-only="en">{n.data.title.en}</span>
-                      <span data-lang-only="es">{n.data.title.es}</span>
-                    </h3>
-                    <p style="color: var(--muted);">
-                      <span data-lang-only="en">{n.data.summary.en}</span>
-                      <span data-lang-only="es">{n.data.summary.es}</span>
-                    </p>
+                  <div class="note-row-main">
+                    {n.data.icon && (
+                      <span class="item-icon" aria-hidden="true">
+                        <span class="px-icon" style={`--icon:url(/icons/pixel/${n.data.icon}.svg)`}></span>
+                      </span>
+                    )}
+                    <div>
+                      <h3>
+                        <span data-lang-only="en">{n.data.title.en}</span>
+                        <span data-lang-only="es">{n.data.title.es}</span>
+                      </h3>
+                      <p style="color: var(--muted);">
+                        <span data-lang-only="en">{n.data.summary.en}</span>
+                        <span data-lang-only="es">{n.data.summary.es}</span>
+                      </p>
+                    </div>
                   </div>
                   <span class="note-date">
                     {n.data.date.toISOString().slice(0, 10)}

@@ -7,6 +7,7 @@ tagline:
   es: Nube personal zero-trust en K3s de 2 nodos con GitOps, almacenamiento WebDAV cifrado, flujos de captura rápida y laboratorios IaC asistidos por IA.
 year: "2025–2026"
 status: active
+icon: cloud-server
 role:
   en: Personal Lab · IaC, Sysadmin & AI-Assisted Ops
   es: Laboratorio Personal · IaC, Sysadmin y Ops Asistidas por IA

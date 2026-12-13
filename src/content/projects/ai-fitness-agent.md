@@ -7,6 +7,7 @@ tagline:
   es: Agente de IA en Telegram integrado con un panel ERP vía MCP — construido en un equipo de 3 personas (incluyendo el stakeholder) con stack local en Docker y evals E2E anonimizadas.
 year: "2026"
 status: active
+icon: dumbbell
 role:
   en: Project Lead, AI Agent & Infra (team of 3 incl. stakeholder)
   es: Líder de Proyecto, Agente IA e Infra (equipo de 3 incl. stakeholder)

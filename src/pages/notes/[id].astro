@@ -56,10 +56,17 @@ const crumbs = linkedProject
 
       <article class="prose gb-window-prose">
         <div class="eyebrow">{entry.data.date.toISOString().slice(0, 10)}</div>
-        <h1>
-          <span data-lang-only="en">{entry.data.title.en}</span>
-          <span data-lang-only="es">{entry.data.title.es}</span>
-        </h1>
+        <div class="prose-title-row">
+          {entry.data.icon && (
+            <span class="item-icon" aria-hidden="true">
+              <span class="px-icon" style={`--icon:url(/icons/pixel/${entry.data.icon}.svg)`}></span>
+            </span>
+          )}
+          <h1>
+            <span data-lang-only="en">{entry.data.title.en}</span>
+            <span data-lang-only="es">{entry.data.title.es}</span>
+          </h1>
+        </div>
         <div class="tags" style="margin: 0.75rem 0 1.75rem;">
           {entry.data.tags.map((t) => <span class="tag">#{t}</span>)}
         </div>
