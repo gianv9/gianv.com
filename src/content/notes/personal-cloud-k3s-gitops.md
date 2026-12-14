@@ -8,6 +8,7 @@ summary:
 date: 2026-12-12
 icon: server
 project: lab-infra-iac
+showcase: arch
 tags:
   - kubernetes
   - gitops
