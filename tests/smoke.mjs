@@ -27,6 +27,7 @@ const ROUTES = [
   '/notes/ship-to-write-skill',
   '/notes/personal-cloud-k3s-gitops',
   '/notes/hybrid-edge-arm64-k3s-node',
+  '/notes/gitops-update-pipeline',
 ];
 const VIEWPORTS = [
   { name: 'desktop', width: 1440, height: 900 },
