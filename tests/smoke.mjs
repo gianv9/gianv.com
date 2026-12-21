@@ -28,6 +28,7 @@ const ROUTES = [
   '/notes/personal-cloud-k3s-gitops',
   '/notes/hybrid-edge-arm64-k3s-node',
   '/notes/gitops-update-pipeline',
+  '/notes/layered-k3s-observability',
 ];
 const VIEWPORTS = [
   { name: 'desktop', width: 1440, height: 900 },
