@@ -396,6 +396,7 @@ const worldData = {
         padding: 0.35rem 0.45rem;
         cursor: pointer;
         width: 100%;
+        flex-shrink: 0;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -472,7 +473,8 @@ const worldData = {
           background: #eef4e2;
           padding: 0.35rem;
           margin-bottom: 0.6rem;
-          max-height: 140px;
+          max-height: 185px;
+          overscroll-behavior: contain;
         }
 
         :global(.logs-list.open) {
@@ -481,6 +483,8 @@ const worldData = {
 
         :global(.logs-item) {
           white-space: normal;
+          overflow: visible;
+          text-overflow: clip;
         }
       }
 
