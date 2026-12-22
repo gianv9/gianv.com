@@ -158,6 +158,72 @@ const { id = 'lab-diorama' } = Astro.props;
     min-height: 0;
   }
 
+  @media (min-width: 720px) {
+    .lab-diorama.is-fullscreen .lab-hud {
+      font-size: 0.82rem;
+      padding: 0.36rem 0.72rem;
+    }
+
+    .lab-diorama.is-fullscreen .lab-hud-top {
+      top: 16px;
+      left: 16px;
+    }
+
+    .lab-diorama.is-fullscreen .lab-hud-hint {
+      bottom: 16px;
+      left: 16px;
+    }
+
+    .lab-diorama.is-fullscreen .lab-inspector {
+      width: 390px;
+      right: 20px;
+      bottom: 20px;
+      padding: 1rem 1.15rem;
+      font-size: 0.86rem;
+    }
+
+    .lab-diorama.is-fullscreen .lab-insp-head {
+      padding-bottom: 0.6rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .lab-diorama.is-fullscreen .lab-insp-tag {
+      font-size: 0.76rem;
+    }
+
+    .lab-diorama.is-fullscreen .lab-insp-title {
+      font-size: 1.06rem;
+      margin-top: 0.2rem;
+    }
+
+    .lab-diorama.is-fullscreen .lab-insp-close {
+      width: 28px;
+      height: 28px;
+      font-size: 1rem;
+    }
+
+    .lab-diorama.is-fullscreen .lab-insp-desc {
+      font-size: 0.9rem;
+      line-height: 1.55;
+      margin-bottom: 0.75rem;
+    }
+
+    .lab-diorama.is-fullscreen .lab-insp-chips {
+      gap: 0.4rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .lab-diorama.is-fullscreen .lab-insp-chips :global(.lab-insp-chip) {
+      font-size: 0.76rem;
+      padding: 0.22rem 0.5rem;
+    }
+
+    .lab-diorama.is-fullscreen .lab-insp-foot {
+      padding-top: 0.6rem;
+      font-size: 0.76rem;
+    }
+  }
+
   .lab-diorama-bar {
     flex-wrap: wrap;
     row-gap: 0.45rem;
@@ -1321,11 +1387,16 @@ const { id = 'lab-diorama' } = Astro.props;
       const T = THEMES[activeTheme()];
       const u = getUnit();
       const compact = W < 460 || u < 21;
-      const fontSize = compact ? Math.max(8.5, Math.min(9.5, u * 0.5)) : Math.max(9.5, Math.min(11.5, 10.5 * Math.sqrt(state.zoom)));
-      const padX = compact ? 5 : 6;
-      const bh = compact ? 15 : 18;
-      const topLimit = 38;
-      const botLimit = H - 36;
+      const isWideFs = state.fullscreen && W >= 1000;
+      const fontSize = compact
+        ? Math.max(8.5, Math.min(9.5, u * 0.5))
+        : isWideFs
+          ? Math.max(11.5, Math.min(14, 12.5 * Math.sqrt(state.zoom)))
+          : Math.max(9.5, Math.min(11.5, 10.5 * Math.sqrt(state.zoom)));
+      const padX = compact ? 5 : isWideFs ? 8 : 6;
+      const bh = compact ? 15 : isWideFs ? 22 : 18;
+      const topLimit = isWideFs ? 50 : 38;
+      const botLimit = H - (isWideFs ? 48 : 36);
 
       ctx.save();
       ctx.font = `700 ${fontSize.toFixed(1)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
@@ -1559,7 +1630,7 @@ const { id = 'lab-diorama' } = Astro.props;
       // Isometric flat-on-floor label along the front-right edge (reads left-to-right cleanly)
       const labelAnchor = project(4.35, 3.35, z + 0.02, pFactor);
       const u = getUnit();
-      const fontSize = Math.max(8, Math.min(12.5, u * 0.4));
+      const fontSize = Math.max(8, Math.min(state.fullscreen && W >= 1000 ? 18 : 12.5, u * 0.42));
       ctx.save();
       ctx.translate(labelAnchor.x, labelAnchor.y);
       // 2:1 isometric projection transform: text X along -y (+0.894, -0.447), text Y along +x (+0.894, +0.447)
