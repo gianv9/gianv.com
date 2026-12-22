@@ -125,14 +125,59 @@ try {
       failed = true;
     }
 
-    // Test Related Notes & retro diagram on /projects/lab-infra-iac
-    const labChecks = await page.evaluate(() => ({
-      relatedNotes: document.querySelectorAll('.related-notes .note-row').length,
-      diagrams: document.querySelectorAll('.gb-diagram').length,
-      crumbs: document.querySelectorAll('.gb-crumb-item').length,
-    }));
-    if (labChecks.relatedNotes < 3 || labChecks.diagrams < 2 || labChecks.crumbs < 3) {
+    // Test Related Notes & interactive isometric diorama on /projects/lab-infra-iac
+    const labChecks = await page.evaluate(() => {
+      const canvas = document.querySelector('[data-lab-diorama] canvas');
+      return {
+        relatedNotes: document.querySelectorAll('.related-notes .note-row').length,
+        diagrams: document.querySelectorAll('.gb-diagram').length,
+        crumbs: document.querySelectorAll('.gb-crumb-item').length,
+        dioramaCanvasReady: Boolean(canvas && canvas.width > 100 && canvas.height > 100),
+      };
+    });
+    if (
+      labChecks.relatedNotes < 3 ||
+      labChecks.diagrams < 1 ||
+      labChecks.crumbs < 3 ||
+      !labChecks.dioramaCanvasReady
+    ) {
       console.error(`FAIL [${vp.name}] /projects/lab-infra-iac checks failed:`, labChecks);
+      failed = true;
+    }
+
+    // Exercise diorama controls (DMG 8-Bit, Zoom, Fullscreen + Reset)
+    await page.click('[data-diorama-dmg]');
+    await page.click('[data-diorama-zoom-in]');
+    await page.click('[data-diorama-zoom-out]');
+    await page.click('[data-diorama-fullscreen]');
+    const ctrlState = await page.evaluate(() => {
+      const fig = document.querySelector('[data-lab-diorama]');
+      const rect = fig?.getBoundingClientRect();
+      return {
+        dmgPressed: document.querySelector('[data-diorama-dmg]')?.getAttribute('aria-pressed'),
+        fsPressed: document.querySelector('[data-diorama-fullscreen]')?.getAttribute('aria-pressed'),
+        fsWidth: rect ? Math.round(rect.width) : 0,
+        fsHeight: rect ? Math.round(rect.height) : 0,
+        vpWidth: window.innerWidth,
+        vpHeight: window.innerHeight,
+      };
+    });
+    if (
+      ctrlState.dmgPressed !== 'true' ||
+      ctrlState.fsPressed !== 'true' ||
+      ctrlState.fsWidth < ctrlState.vpWidth - 2 ||
+      ctrlState.fsHeight < ctrlState.vpHeight - 2
+    ) {
+      console.error(`FAIL [${vp.name}] diorama controls/fullscreen failed:`, ctrlState);
+      failed = true;
+    }
+    // Exit fullscreen, reset toggles & camera, and verify horizontal overflow stays 0
+    await page.click('[data-diorama-fullscreen]');
+    await page.click('[data-diorama-reset]');
+    await page.click('[data-diorama-dmg]');
+    const dioramaOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    if (dioramaOverflow) {
+      console.error(`FAIL [${vp.name}] /projects/lab-infra-iac overflow after diorama interaction`);
       failed = true;
     }
     if (SHOT_DIR) {

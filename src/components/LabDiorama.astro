@@ -1,0 +1,2130 @@
+---
+interface Props {
+  id?: string;
+}
+
+const { id = 'lab-diorama' } = Astro.props;
+---
+
+<figure
+  id={id}
+  class="gb-diagram lab-diorama"
+  data-lab-diorama
+  aria-label="Interactive 2.5D isometric architecture diorama for Lab Infra IaC"
+>
+  <div class="gb-diag-bar lab-diorama-bar">
+    <span class="gb-diag-title">
+      <span data-lang-only="en">FIG.01 · INTERACTIVE LAB DIORAMA</span>
+      <span data-lang-only="es">FIG.01 · DIORAMA INTERACTIVO DEL LAB</span>
+    </span>
+
+    <div class="lab-diorama-controls" role="toolbar" aria-label="Diorama controls">
+      <button
+        type="button"
+        class="lab-ctrl-btn"
+        data-diorama-dmg
+        aria-pressed="false"
+        title="Toggle Game Boy DMG 8-Bit palette"
+      >
+        DMG 8-Bit
+      </button>
+
+      <div class="lab-zoom-group" role="group" aria-label="Zoom">
+        <button
+          type="button"
+          class="lab-ctrl-btn lab-zoom-btn"
+          data-diorama-zoom-out
+          aria-label="Zoom out"
+          title="Zoom out"
+        >−</button>
+        <button
+          type="button"
+          class="lab-ctrl-btn lab-zoom-btn lab-zoom-reset"
+          data-diorama-reset
+          title="Reset camera"
+        >Reset</button>
+        <button
+          type="button"
+          class="lab-ctrl-btn lab-zoom-btn"
+          data-diorama-zoom-in
+          aria-label="Zoom in"
+          title="Zoom in"
+        >+</button>
+      </div>
+
+      <button
+        type="button"
+        class="lab-ctrl-btn lab-fs-btn"
+        data-diorama-fullscreen
+        aria-pressed="false"
+        aria-label="Toggle fullscreen"
+        title="Fullscreen / Pantalla completa"
+      >
+        <svg class="lab-fs-icon lab-fs-enter" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <path fill="currentColor" d="M2 2h4v2H4v2H2V2zm8 0h4v4h-2V4h-2V2zM2 10h2v2h2v2H2v-4zm10 2v-2h2v4h-4v-2h2z" />
+        </svg>
+        <svg class="lab-fs-icon lab-fs-exit" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <path fill="currentColor" d="M4 2h2v4H2V4h2V2zm6 0h2v2h2v2h-4V2zM2 10h4v4H4v-2H2v-2zm8 0h4v2h-2v2h-2v-4z" />
+        </svg>
+        <span class="lab-fs-label">
+          <span data-lang-only="en" data-fs-text-enter>Full</span>
+          <span data-lang-only="es" data-fs-text-enter>Full</span>
+          <span data-lang-only="en" data-fs-text-exit hidden>Exit</span>
+          <span data-lang-only="es" data-fs-text-exit hidden>Salir</span>
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <div class="lab-diorama-stage" data-diorama-stage>
+    <canvas class="lab-diorama-canvas" data-diorama-canvas></canvas>
+
+    <div class="lab-hud lab-hud-top" data-diorama-hud-top aria-hidden="true">
+      <span class="lab-hud-dot" data-diorama-hud-dot></span>
+      <span>LAB.INFRA // K3S ZERO-TRUST</span>
+    </div>
+
+    <div class="lab-hud lab-hud-hint" data-diorama-hud-hint>
+      <span class="lab-hint-desktop" data-lang-only="en">Drag · Scroll zoom · Click any module</span>
+      <span class="lab-hint-desktop" data-lang-only="es">Arrastra · Scroll zoom · Click en un módulo</span>
+      <span class="lab-hint-mobile" data-lang-only="en">Drag · Pinch/Zoom · Tap a module</span>
+      <span class="lab-hint-mobile" data-lang-only="es">Arrastra · Zoom · Toca un módulo</span>
+    </div>
+
+    <div
+      class="lab-inspector"
+      data-diorama-inspector
+      hidden
+      role="region"
+      aria-live="polite"
+      aria-label="Module details"
+    >
+      <div class="lab-insp-head" data-diorama-insp-head>
+        <div class="lab-insp-titles">
+          <div class="lab-insp-tag" data-diorama-insp-tag></div>
+          <div class="lab-insp-title" data-diorama-insp-title></div>
+        </div>
+        <button
+          type="button"
+          class="lab-insp-close"
+          data-diorama-insp-close
+          aria-label="Close module details"
+        >×</button>
+      </div>
+      <p class="lab-insp-desc" data-diorama-insp-desc></p>
+      <div class="lab-insp-chips" data-diorama-insp-chips></div>
+      <div class="lab-insp-foot" data-diorama-insp-foot>
+        <span class="lab-insp-status" data-diorama-insp-status></span>
+        <span class="lab-insp-meta" data-diorama-insp-meta></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="gb-diag-foot">
+    <span data-lang-only="en"><b>SECRETS:</b> external secret manager (0 in Git/tfstate)</span>
+    <span data-lang-only="en"><b>MODE:</b> lift-and-shift portable</span>
+    <span data-lang-only="es"><b>SECRETOS:</b> gestor externo (0 en Git/tfstate)</span>
+    <span data-lang-only="es"><b>MODO:</b> portable lift-and-shift</span>
+  </div>
+</figure>
+
+<style>
+  :global(html.lab-diorama-fs-lock),
+  :global(html.lab-diorama-fs-lock body) {
+    overflow: hidden !important;
+  }
+
+  .lab-diorama {
+    margin: 1.5rem 0 2rem;
+  }
+
+  .lab-diorama.is-fullscreen {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 9999 !important;
+    margin: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    border-width: 2px !important;
+    box-shadow: none !important;
+  }
+
+  .lab-diorama.is-fullscreen .lab-diorama-stage {
+    flex: 1 1 auto;
+    height: auto !important;
+    min-height: 0;
+  }
+
+  .lab-diorama-bar {
+    flex-wrap: wrap;
+    row-gap: 0.45rem;
+  }
+
+  .lab-diorama-controls {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .lab-ctrl-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1;
+    min-height: 26px;
+    padding: 0.25rem 0.5rem;
+    background: #131e18;
+    color: #cfe0d4;
+    border: 1px solid #306230;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.1s ease, color 0.1s ease, border-color 0.1s ease, transform 0.08s ease;
+  }
+
+  .lab-ctrl-btn:hover {
+    border-color: #9bbc0f;
+    color: #9bbc0f;
+  }
+
+  .lab-ctrl-btn:active {
+    transform: translateY(1px);
+  }
+
+  .lab-ctrl-btn[aria-pressed='true'] {
+    background: #9bbc0f;
+    color: #0f380f;
+    border-color: #9bbc0f;
+  }
+
+  .lab-zoom-group {
+    display: inline-flex;
+    align-items: stretch;
+  }
+
+  .lab-zoom-btn {
+    padding: 0.25rem 0.45rem;
+  }
+
+  .lab-zoom-btn + .lab-zoom-btn {
+    border-left: none;
+  }
+
+  .lab-zoom-reset {
+    padding: 0.25rem 0.5rem;
+  }
+
+  .lab-fs-icon {
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .lab-fs-exit {
+    display: none;
+  }
+
+  .lab-diorama.is-fullscreen .lab-fs-enter {
+    display: none;
+  }
+
+  .lab-diorama.is-fullscreen .lab-fs-exit {
+    display: block;
+  }
+
+  .lab-diorama-stage {
+    position: relative;
+    width: 100%;
+    height: 390px;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+  }
+
+  .lab-diorama-stage:active {
+    cursor: grabbing;
+  }
+
+  .lab-diorama-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .lab-hud {
+    position: absolute;
+    pointer-events: none;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    line-height: 1.2;
+    padding: 0.28rem 0.55rem;
+    border: 1px solid;
+    z-index: 2;
+  }
+
+  .lab-hud-top {
+    top: 10px;
+    left: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    letter-spacing: 0.03em;
+    font-weight: 600;
+  }
+
+  .lab-hud-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .lab-hud-hint {
+    bottom: 10px;
+    left: 10px;
+    opacity: 0.9;
+  }
+
+  .lab-hint-mobile {
+    display: none;
+  }
+
+  .lab-diorama-stage.has-inspector .lab-hud-hint {
+    opacity: 0.75;
+  }
+
+  .lab-inspector {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    width: 280px;
+    max-width: calc(100% - 20px);
+    max-height: calc(100% - 52px);
+    overflow-y: auto;
+    padding: 0.7rem 0.75rem;
+    border: 2px solid;
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.42);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    z-index: 4;
+    cursor: default;
+  }
+
+  .lab-inspector[hidden] {
+    display: none !important;
+  }
+
+  .lab-insp-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-bottom: 0.45rem;
+    margin-bottom: 0.45rem;
+    border-bottom: 1px solid;
+  }
+
+  .lab-insp-titles {
+    min-width: 0;
+  }
+
+  .lab-insp-tag {
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    line-height: 1.3;
+  }
+
+  .lab-insp-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-top: 0.15rem;
+  }
+
+  .lab-insp-close {
+    appearance: none;
+    background: transparent;
+    border: 1px solid;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1;
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .lab-insp-close:hover {
+    opacity: 0.8;
+  }
+
+  .lab-insp-desc {
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    line-height: 1.45;
+    margin: 0 0 0.55rem;
+  }
+
+  .lab-insp-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .lab-insp-chips :global(.lab-insp-chip) {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    line-height: 1.2;
+    padding: 0.14rem 0.38rem;
+    border: 1px solid;
+  }
+
+  .lab-insp-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid;
+    font-size: 0.66rem;
+    font-weight: 600;
+  }
+
+  .lab-insp-meta {
+    opacity: 0.8;
+    font-weight: 500;
+  }
+
+  :global(html[data-theme='light']) .lab-ctrl-btn {
+    background: #102612;
+    color: #d6e6d1;
+    border-color: #4a7f45;
+  }
+
+  :global(html[data-theme='light']) .lab-ctrl-btn:hover {
+    border-color: #b7dc38;
+    color: #d4f25a;
+  }
+
+  :global(html[data-theme='light']) .lab-ctrl-btn[aria-pressed='true'] {
+    background: #9bbc0f;
+    color: #0f380f;
+    border-color: #9bbc0f;
+  }
+
+  :global(html[data-theme='light']) .lab-inspector {
+    box-shadow: 4px 4px 0 rgba(20, 50, 23, 0.2);
+  }
+
+  @media (max-width: 600px) {
+    .lab-diorama-bar {
+      padding: 0.5rem 0.65rem;
+    }
+
+    .lab-diorama-controls {
+      width: 100%;
+      justify-content: flex-start;
+      gap: 0.22rem;
+    }
+
+    .lab-zoom-group {
+      margin-left: auto;
+    }
+
+    .lab-ctrl-btn {
+      font-size: 0.62rem;
+      min-height: 28px;
+      padding: 0.22rem 0.34rem;
+    }
+
+    .lab-zoom-reset {
+      padding: 0.22rem 0.36rem;
+    }
+
+    .lab-fs-label {
+      display: none;
+    }
+
+    .lab-diorama.is-fullscreen .lab-fs-label {
+      display: inline;
+    }
+
+    .lab-diorama-stage {
+      height: 330px;
+    }
+
+    .lab-hud {
+      font-size: 0.64rem;
+      padding: 0.22rem 0.45rem;
+    }
+
+    .lab-hud-top {
+      top: 8px;
+      left: 8px;
+    }
+
+    .lab-hud-hint {
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      text-align: center;
+    }
+
+    .lab-hint-desktop {
+      display: none !important;
+    }
+
+    .lab-hint-mobile {
+      display: inline;
+    }
+
+    .lab-diorama-stage.has-inspector .lab-hud-hint {
+      display: none;
+    }
+
+    .lab-inspector {
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      width: auto;
+      max-width: none;
+      max-height: calc(100% - 46px);
+      padding: 0.6rem 0.65rem;
+    }
+  }
+</style>
+
+<script>
+  type ThemeKey = 'gbc' | 'light' | 'dmg';
+  type LangKey = 'en' | 'es';
+  type ColorKey = 'green' | 'purple' | 'amber' | 'cyan';
+
+  interface ThemePalette {
+    bg: string;
+    bgGrad: string;
+    grid: string;
+    star: string;
+    ink: string;
+    muted: string;
+    panelBg: string;
+    panelBorder: string;
+    accent: string;
+    cyan: string;
+    green: string;
+    purple: string;
+    amber: string;
+    islandTop: string;
+    islandSideL: string;
+    islandSideR: string;
+    islandRim: string;
+    rockL: string;
+    rockR: string;
+    outline: string;
+    pipe: string;
+    pipeGlow: string;
+    ghost: string;
+    ghostFill: string;
+    shadow: string;
+    pcb: string;
+    rackTop: string;
+    rackL: string;
+    rackR: string;
+    zoneFill: string;
+    zoneBorder: string;
+    zoneLabel: string;
+  }
+
+  interface BilingualText {
+    en: string;
+    es: string;
+  }
+
+  interface DioramaNode {
+    id: string;
+    label: BilingualText;
+    shortLabel: BilingualText;
+    tag: BilingualText;
+    title: BilingualText;
+    colorKey: ColorKey;
+    desc: BilingualText;
+    chips: { en: string[]; es: string[] };
+    status: BilingualText;
+    meta: BilingualText;
+    wx: number;
+    wy: number;
+    wz: number;
+    phase: number;
+    parallax: number;
+  }
+
+  interface QueuedLabel {
+    id: string;
+    x: number;
+    y: number;
+    text: string;
+    accent: string;
+    active: boolean;
+  }
+
+  const THEMES: Record<ThemeKey, ThemePalette> = {
+    gbc: {
+      bg: '#0e1411',
+      bgGrad: '#121d17',
+      grid: 'rgba(155, 188, 15, 0.08)',
+      star: 'rgba(155, 188, 15, 0.35)',
+      ink: '#e6efe8',
+      muted: '#93a89a',
+      panelBg: 'rgba(15, 24, 19, 0.94)',
+      panelBorder: '#306230',
+      accent: '#9bbc0f',
+      cyan: '#38bdf8',
+      green: '#58d68d',
+      purple: '#a78bfa',
+      amber: '#f5b041',
+      islandTop: '#192a21',
+      islandSideL: '#132019',
+      islandSideR: '#0d1712',
+      islandRim: '#2e4a39',
+      rockL: '#1d2b24',
+      rockR: '#121c17',
+      outline: '#090e0b',
+      pipe: '#306230',
+      pipeGlow: '#9bbc0f',
+      ghost: 'rgba(56, 189, 248, 0.28)',
+      ghostFill: 'rgba(56, 189, 248, 0.06)',
+      shadow: 'rgba(0, 0, 0, 0.42)',
+      pcb: '#1e5b38',
+      rackTop: '#2a3d33',
+      rackL: '#1f2e26',
+      rackR: '#15211b',
+      zoneFill: 'rgba(88, 214, 141, 0.075)',
+      zoneBorder: 'rgba(88, 214, 141, 0.42)',
+      zoneLabel: 'rgba(155, 188, 15, 0.85)',
+    },
+    light: {
+      bg: '#f2f5ef',
+      bgGrad: '#e6eee0',
+      grid: 'rgba(20, 50, 23, 0.09)',
+      star: 'rgba(37, 79, 34, 0.25)',
+      ink: '#142218',
+      muted: '#3e5746',
+      panelBg: 'rgba(255, 255, 255, 0.96)',
+      panelBorder: '#254f22',
+      accent: '#15803d',
+      cyan: '#0369a1',
+      green: '#15803d',
+      purple: '#6d28d9',
+      amber: '#b45309',
+      islandTop: '#ffffff',
+      islandSideL: '#d9e5d4',
+      islandSideR: '#bdd0b7',
+      islandRim: '#254f22',
+      rockL: '#cbd9c5',
+      rockR: '#aebfa8',
+      outline: '#143217',
+      pipe: '#7a9e74',
+      pipeGlow: '#15803d',
+      ghost: 'rgba(3, 105, 161, 0.45)',
+      ghostFill: 'rgba(3, 105, 161, 0.07)',
+      shadow: 'rgba(20, 50, 23, 0.14)',
+      pcb: '#2d7a46',
+      rackTop: '#e3ebe0',
+      rackL: '#c4d4be',
+      rackR: '#9db596',
+      zoneFill: 'rgba(21, 128, 61, 0.085)',
+      zoneBorder: 'rgba(21, 128, 61, 0.45)',
+      zoneLabel: 'rgba(20, 83, 45, 0.82)',
+    },
+    dmg: {
+      bg: '#9bbc0f',
+      bgGrad: '#8bac0f',
+      grid: 'rgba(15, 56, 15, 0.12)',
+      star: 'rgba(15, 56, 15, 0.28)',
+      ink: '#0f380f',
+      muted: '#306230',
+      panelBg: 'rgba(155, 188, 15, 0.95)',
+      panelBorder: '#0f380f',
+      accent: '#0f380f',
+      cyan: '#0f380f',
+      green: '#306230',
+      purple: '#0f380f',
+      amber: '#306230',
+      islandTop: '#b7d43b',
+      islandSideL: '#8bac0f',
+      islandSideR: '#306230',
+      islandRim: '#0f380f',
+      rockL: '#8bac0f',
+      rockR: '#306230',
+      outline: '#0f380f',
+      pipe: '#306230',
+      pipeGlow: '#0f380f',
+      ghost: 'rgba(15, 56, 15, 0.45)',
+      ghostFill: 'rgba(15, 56, 15, 0.08)',
+      shadow: 'rgba(15, 56, 15, 0.22)',
+      pcb: '#306230',
+      rackTop: '#9bbc0f',
+      rackL: '#8bac0f',
+      rackR: '#306230',
+      zoneFill: 'rgba(15, 56, 15, 0.11)',
+      zoneBorder: 'rgba(15, 56, 15, 0.55)',
+      zoneLabel: 'rgba(15, 56, 15, 0.88)',
+    },
+  };
+
+  // Sanitized public-safe architecture nodes (zero hostnames, zero *.ts.net, zero internal IPs)
+  const NODES: Record<string, DioramaNode> = {
+    control: {
+      id: 'control',
+      label: { en: 'CONTROL PLANE · K3S', es: 'CONTROL PLANE · K3S' },
+      shortLabel: { en: 'CONTROL PLANE', es: 'CONTROL PLANE' },
+      tag: { en: '01 · K3S CONTROL PLANE', es: '01 · K3S CONTROL PLANE' },
+      title: { en: 'Core VPS Node (amd64)', es: 'Nodo VPS Principal (amd64)' },
+      colorKey: 'green',
+      desc: {
+        en: 'Primary K3s cluster node on a private WireGuard mesh (zero public ports). Reconciles the full stack via ArgoCD and runs observability and daily workflows.',
+        es: 'Nodo principal del clúster K3s en red privada WireGuard (cero puertos públicos). Reconcilia todo el stack vía ArgoCD y concentra observabilidad y flujos diarios.',
+      },
+      chips: {
+        en: ['K3s Server', 'ArgoCD GitOps', 'VictoriaMetrics', 'Loki + Grafana', 'n8n + Zotero', 'Homepage'],
+        es: ['K3s Server', 'ArgoCD GitOps', 'VictoriaMetrics', 'Loki + Grafana', 'n8n + Zotero', 'Homepage'],
+      },
+      status: { en: '● SYNCED · ZERO PUBLIC PORTS', es: '● SYNC · CERO PUERTOS PÚBLICOS' },
+      meta: { en: 'amd64 VPS', es: 'VPS amd64' },
+      wx: -1.1,
+      wy: 0.1,
+      wz: 0,
+      phase: 0,
+      parallax: 1.0,
+    },
+    worker: {
+      id: 'worker',
+      label: { en: 'WORKER · IDS & VAULT', es: 'WORKER · IDS Y BÓVEDA' },
+      shortLabel: { en: 'WORKER · IDS', es: 'WORKER · IDS' },
+      tag: { en: '02 · K3S WORKER & IDS', es: '02 · K3S WORKER E IDS' },
+      title: { en: 'Compute & Vault Node (amd64)', es: 'Nodo Compute y Bóveda (amd64)' },
+      colorKey: 'purple',
+      desc: {
+        en: 'Second VPS node running runtime security (Falco), a client-side encrypted WebDAV bridge, visual cluster map, and automated daily SQLite backups to encrypted cloud storage.',
+        es: 'Segundo nodo VPS dedicado a seguridad en runtime (Falco), puente WebDAV cifrado en cliente, mapa visual del clúster y respaldos diarios automatizados de SQLite hacia almacenamiento cifrado.',
+      },
+      chips: {
+        en: ['K3s Worker', 'Falco IDS', 'WebDAV / Filestash', 'Cluster Map', 'Daily Backups'],
+        es: ['K3s Worker', 'Falco IDS', 'WebDAV / Filestash', 'Mapa Visual', 'Backups Diarios'],
+      },
+      status: { en: '● GUARDED · PRIVATE TLS', es: '● PROTEGIDO · TLS PRIVADO' },
+      meta: { en: 'amd64 VPS', es: 'VPS amd64' },
+      wx: 2.7,
+      wy: -1.3,
+      wz: 0,
+      phase: 1.7,
+      parallax: 1.0,
+    },
+    edge: {
+      id: 'edge',
+      label: { en: 'EDGE 5W · ARM64 PROBE', es: 'EDGE 5W · SONDA ARM64' },
+      shortLabel: { en: 'EDGE 5W', es: 'EDGE 5W' },
+      tag: { en: '03 · ARM64 EDGE WORKER', es: '03 · WORKER EDGE ARM64' },
+      title: { en: '5W ARM64 Edge Node (Tainted)', es: 'Nodo Edge ARM64 5W (Con Taint)' },
+      colorKey: 'amber',
+      desc: {
+        en: 'Isolated 5W ARM64 board joined to the mesh with a dedicated taint. Runs external HTTPS probes (Gatus) from outside the datacenter to monitor real cluster uptime.',
+        es: 'Placa ARM64 aislada de 5W unida al mesh con taint dedicado. Ejecuta sondas HTTPS externas (Gatus) desde fuera del datacenter para vigilar el uptime real del clúster.',
+      },
+      chips: {
+        en: ['ARM64 5W', 'Node Taint', 'Gatus Probes', 'node_exporter', 'Telegram Alerts'],
+        es: ['ARM64 5W', 'Node Taint', 'Sondas Gatus', 'node_exporter', 'Alertas Telegram'],
+      },
+      status: { en: '● PROBING EVERY 60s', es: '● SONDEANDO CADA 60s' },
+      meta: { en: 'ARM64 Edge', es: 'Edge ARM64' },
+      wx: 2.7,
+      wy: 2.9,
+      wz: 0,
+      phase: 3.1,
+      parallax: 1.15,
+    },
+    iac: {
+      id: 'iac',
+      label: { en: 'IAC · GITOPS', es: 'IAC · GITOPS' },
+      shortLabel: { en: 'IAC · GITOPS', es: 'IAC · GITOPS' },
+      tag: { en: '00 · IAC & GITOPS', es: '00 · IAC Y GITOPS' },
+      title: { en: 'Terraform + Ansible + Renovate', es: 'Terraform + Ansible + Renovate' },
+      colorKey: 'cyan',
+      desc: {
+        en: 'Declarative source of truth in Git. Terraform manages Tailscale ACLs and DNSSEC; Ansible patches and upgrades K3s; Renovate proposes update PRs with human approval.',
+        es: 'Fuente declarativa de verdad en Git. Terraform gestiona ACLs de Tailscale y DNSSEC; Ansible parchea y actualiza K3s; Renovate propone PRs con aprobación humana.',
+      },
+      chips: {
+        en: ['Terraform', 'Ansible', 'ArgoCD Sync', 'Renovate PRs', 'Cloudflare DNSSEC'],
+        es: ['Terraform', 'Ansible', 'ArgoCD Sync', 'Renovate PRs', 'Cloudflare DNSSEC'],
+      },
+      status: { en: '● DECLARATIVE · LIFT & SHIFT', es: '● DECLARATIVO · LIFT & SHIFT' },
+      meta: { en: 'Control Layer', es: 'Capa de Control' },
+      wx: -4.1,
+      wy: 0.7,
+      wz: 1.4,
+      phase: 0.9,
+      parallax: 1.4,
+    },
+    secrets: {
+      id: 'secrets',
+      label: { en: 'SECRETS (0 IN GIT)', es: 'SECRETOS (0 EN GIT)' },
+      shortLabel: { en: 'SECRETS', es: 'SECRETOS' },
+      tag: { en: '04 · SECURITY', es: '04 · SEGURIDAD' },
+      title: { en: 'External Secret Manager', es: 'Gestor Externo de Secretos' },
+      colorKey: 'amber',
+      desc: {
+        en: 'Decoupled credential lifecycle: zero secrets in Git or terraform.tfstate. Declarative, RBAC-scoped sync into Kubernetes Secrets on demand.',
+        es: 'Ciclo de vida desacoplado de credenciales: cero secretos en Git o terraform.tfstate. Sincronización declarativa hacia Kubernetes Secrets bajo demanda.',
+      },
+      chips: {
+        en: ['0 Secrets in Git', 'Encrypted Sync', 'RBAC Scoped'],
+        es: ['0 Secretos en Git', 'Sync Cifrado', 'Alcance RBAC'],
+      },
+      status: { en: '● SEALED · ZERO-TRUST', es: '● SELLADO · ZERO-TRUST' },
+      meta: { en: 'Secrets Vault', es: 'Bóveda de Secretos' },
+      wx: -0.3,
+      wy: -1.7,
+      wz: 2.4,
+      phase: 2.4,
+      parallax: 1.4,
+    },
+    vault: {
+      id: 'vault',
+      label: { en: '5 TB VAULT · CRYPT', es: 'BÓVEDA 5 TB · CRYPT' },
+      shortLabel: { en: '5 TB VAULT', es: 'BÓVEDA 5 TB' },
+      tag: { en: '05 · DURABILITY', es: '05 · DURABILIDAD' },
+      title: { en: '5 TB Encrypted Cloud Vault', es: 'Bóveda Cloud Cifrada de 5 TB' },
+      colorKey: 'cyan',
+      desc: {
+        en: 'Two-tier storage ($0 extra/mo): hot state on local NVMe plus daily client-side encrypted snapshots (rclone crypt) synced to a cloud vault.',
+        es: 'Almacenamiento de dos niveles ($0 extra/mes): estado caliente en NVMe local + snapshots diarios cifrados en cliente (rclone crypt) hacia bóveda en la nube.',
+      },
+      chips: {
+        en: ['5 TB Encrypted', 'rclone crypt', 'SQLite Snapshots', '$0/mo Extra'],
+        es: ['5 TB Cifrado', 'rclone crypt', 'Snapshots SQLite', '$0/mes Extra'],
+      },
+      status: { en: '● DAILY ENCRYPTED SYNC', es: '● SYNC CIFRADO DIARIO' },
+      meta: { en: 'Cold Storage', es: 'Almacenamiento Frío' },
+      wx: 2.3,
+      wy: -3.0,
+      wz: 2.0,
+      phase: 4.0,
+      parallax: 1.35,
+    },
+    sandbox: {
+      id: 'sandbox',
+      label: { en: 'B1F SANDBOX · $0/mo', es: 'SANDBOX B1F · $0/mes' },
+      shortLabel: { en: 'B1F SANDBOX', es: 'SANDBOX B1F' },
+      tag: { en: 'B1F · SPAWNABLE BLUEPRINT', es: 'B1F · BLUEPRINT SPAWNABLE' },
+      title: { en: 'Bare-Metal & PoC Sandboxes', es: 'Sandboxes Bare-Metal y PoC' },
+      colorKey: 'cyan',
+      desc: {
+        en: 'Self-contained IaC blueprints (Proxmox VE, pfSense, Packer, disposable K3s) separated from production — spun up to experiment and torn down to $0/mo when idle.',
+        es: 'Blueprints IaC autocontenidos (Proxmox VE, pfSense, Packer, K3s desechable) separados de producción: se levantan para experimentar y se apagan a $0/mes.',
+      },
+      chips: {
+        en: ['Proxmox VE', 'pfSense', 'Packer', 'Disposable K3s'],
+        es: ['Proxmox VE', 'pfSense', 'Packer', 'K3s Desechable'],
+      },
+      status: { en: '○ STANDBY · $0/MO IDLE', es: '○ EN ESPERA · $0/MES INACTIVO' },
+      meta: { en: 'B1F Sub-Layer', es: 'Subcapa B1F' },
+      wx: -1.1,
+      wy: 3.6,
+      wz: -1.5,
+      phase: 5.1,
+      parallax: 0.7,
+    },
+  };
+
+  function getHostTheme(): ThemeKey {
+    return document.documentElement.dataset.theme === 'light' ? 'light' : 'gbc';
+  }
+
+  function getHostLang(): LangKey {
+    return document.documentElement.dataset.lang === 'es' ? 'es' : 'en';
+  }
+
+  const activeCleanups = new Set<() => void>();
+  const mountedRoots = new WeakSet<Element>();
+
+  function initDiorama(root: HTMLElement): () => void {
+    const stage = root.querySelector<HTMLElement>('[data-diorama-stage]');
+    const canvas = root.querySelector<HTMLCanvasElement>('[data-diorama-canvas]');
+    if (!stage || !canvas) return () => {};
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return () => {};
+
+    const dmgBtn = root.querySelector<HTMLButtonElement>('[data-diorama-dmg]');
+    const zoomInBtn = root.querySelector<HTMLButtonElement>('[data-diorama-zoom-in]');
+    const zoomOutBtn = root.querySelector<HTMLButtonElement>('[data-diorama-zoom-out]');
+    const resetBtn = root.querySelector<HTMLButtonElement>('[data-diorama-reset]');
+    const fsBtn = root.querySelector<HTMLButtonElement>('[data-diorama-fullscreen]');
+    const fsEnterTexts = root.querySelectorAll<HTMLElement>('[data-fs-text-enter]');
+    const fsExitTexts = root.querySelectorAll<HTMLElement>('[data-fs-text-exit]');
+
+    const hudTop = root.querySelector<HTMLElement>('[data-diorama-hud-top]');
+    const hudDot = root.querySelector<HTMLElement>('[data-diorama-hud-dot]');
+    const hudHint = root.querySelector<HTMLElement>('[data-diorama-hud-hint]');
+
+    const inspector = root.querySelector<HTMLElement>('[data-diorama-inspector]');
+    const inspHead = root.querySelector<HTMLElement>('[data-diorama-insp-head]');
+    const inspTag = root.querySelector<HTMLElement>('[data-diorama-insp-tag]');
+    const inspTitle = root.querySelector<HTMLElement>('[data-diorama-insp-title]');
+    const inspDesc = root.querySelector<HTMLElement>('[data-diorama-insp-desc]');
+    const inspChips = root.querySelector<HTMLElement>('[data-diorama-insp-chips]');
+    const inspFoot = root.querySelector<HTMLElement>('[data-diorama-insp-foot]');
+    const inspStatus = root.querySelector<HTMLElement>('[data-diorama-insp-status]');
+    const inspMeta = root.querySelector<HTMLElement>('[data-diorama-insp-meta]');
+    const inspClose = root.querySelector<HTMLButtonElement>('[data-diorama-insp-close]');
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ac = new AbortController();
+    const { signal } = ac;
+
+    const state = {
+      theme: getHostTheme() as ThemeKey,
+      dmgOverride: false,
+      lang: getHostLang() as LangKey,
+      fullscreen: false,
+      panX: 0,
+      panY: 2,
+      zoom: 1,
+      targetZoom: 1,
+      mouseX: 0,
+      mouseY: 0,
+      parallaxX: 0,
+      parallaxY: 0,
+      dragging: false,
+      dragMoved: false,
+      dragStartX: 0,
+      dragStartY: 0,
+      panStartX: 0,
+      panStartY: 0,
+      activePointers: new Map<number, { x: number; y: number }>(),
+      pinchStartDist: 0,
+      pinchStartZoom: 1,
+      hoveredId: null as string | null,
+      selectedId: null as string | null,
+      hitBoxes: [] as Array<{ id: string; x: number; y: number; r: number }>,
+      labels: [] as QueuedLabel[],
+      t: 0,
+      stars: Array.from({ length: 34 }, (_, i) => ({
+        x: ((i * 97) % 100) / 100,
+        y: ((i * 53 + 17) % 100) / 100,
+        s: i % 3 === 0 ? 2 : 1,
+        d: 0.2 + (i % 5) * 0.14,
+        p: i * 0.7,
+      })),
+    };
+
+    let W = 640;
+    let H = 390;
+    let dpr = 1;
+    let rafId = 0;
+    let destroyed = false;
+
+    function activeTheme(): ThemeKey {
+      return state.dmgOverride ? 'dmg' : state.theme;
+    }
+
+    function minZoom(): number {
+      return W < 480 ? 0.85 : 0.75;
+    }
+
+    function maxZoom(): number {
+      return 2.2;
+    }
+
+    function clampZoom(z: number): number {
+      return Math.max(minZoom(), Math.min(maxZoom(), z));
+    }
+
+    function syncFullscreenUI() {
+      root.classList.toggle('is-fullscreen', state.fullscreen);
+      document.documentElement.classList.toggle('lab-diorama-fs-lock', state.fullscreen);
+      if (fsBtn) fsBtn.setAttribute('aria-pressed', String(state.fullscreen));
+      fsEnterTexts.forEach((el) => (el.hidden = state.fullscreen));
+      fsExitTexts.forEach((el) => (el.hidden = !state.fullscreen));
+      window.requestAnimationFrame(() => resize());
+    }
+
+    function setFullscreen(next: boolean) {
+      if (state.fullscreen === next) return;
+      state.fullscreen = next;
+      syncFullscreenUI();
+
+      if (next) {
+        if (typeof root.requestFullscreen === 'function' && !document.fullscreenElement) {
+          root.requestFullscreen().catch(() => {
+            // Fixed-viewport CSS fallback is already active
+          });
+        }
+      } else if (document.fullscreenElement === root && typeof document.exitFullscreen === 'function') {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function applyChromeTheme() {
+      const tk = activeTheme();
+      const T = THEMES[tk];
+
+      if (hudTop) {
+        hudTop.style.background = T.panelBg;
+        hudTop.style.borderColor = T.panelBorder;
+        hudTop.style.color = T.ink;
+      }
+      if (hudDot) hudDot.style.background = T.accent;
+      if (hudHint) {
+        hudHint.style.background = T.panelBg;
+        hudHint.style.borderColor = T.panelBorder;
+        hudHint.style.color = T.muted;
+      }
+      if (inspector) {
+        inspector.style.background = T.panelBg;
+        inspector.style.borderColor = T.panelBorder;
+        inspector.style.color = T.ink;
+      }
+      if (inspHead) inspHead.style.borderColor = T.panelBorder;
+      if (inspFoot) inspFoot.style.borderColor = T.panelBorder;
+      if (inspDesc) inspDesc.style.color = T.muted;
+      if (inspClose) {
+        inspClose.style.borderColor = T.panelBorder;
+        inspClose.style.color = T.ink;
+      }
+
+      if (dmgBtn) dmgBtn.setAttribute('aria-pressed', String(state.dmgOverride));
+
+      if (state.selectedId && NODES[state.selectedId]) {
+        renderInspector(NODES[state.selectedId]);
+      }
+    }
+
+    function renderInspector(node: DioramaNode) {
+      if (!inspector) return;
+      const tk = activeTheme();
+      const T = THEMES[tk];
+      const lang = state.lang;
+      const accent = T[node.colorKey] || T.accent;
+
+      if (inspTag) {
+        inspTag.textContent = node.tag[lang];
+        inspTag.style.color = accent;
+      }
+      if (inspTitle) inspTitle.textContent = node.title[lang];
+      if (inspDesc) inspDesc.textContent = node.desc[lang];
+      if (inspStatus) {
+        inspStatus.textContent = node.status[lang];
+        inspStatus.style.color = accent;
+      }
+      if (inspMeta) inspMeta.textContent = node.meta[lang];
+      if (inspChips) {
+        inspChips.innerHTML = '';
+        node.chips[lang].forEach((chipText) => {
+          const el = document.createElement('span');
+          el.className = 'lab-insp-chip';
+          el.style.borderColor = T.panelBorder;
+          el.style.color = T.ink;
+          el.style.background = tk === 'light' ? 'rgba(20,50,23,0.06)' : 'rgba(255,255,255,0.04)';
+          el.textContent = chipText;
+          inspChips.appendChild(el);
+        });
+      }
+      inspector.hidden = false;
+      stage.classList.add('has-inspector');
+    }
+
+    function selectNode(id: string | null) {
+      state.selectedId = id;
+      if (!inspector) return;
+      if (!id || !NODES[id]) {
+        inspector.hidden = true;
+        stage.classList.remove('has-inspector');
+      } else {
+        renderInspector(NODES[id]);
+      }
+    }
+
+    function resize() {
+      const rect = stage.getBoundingClientRect();
+      W = Math.max(1, Math.round(rect.width));
+      H = Math.max(1, Math.round(rect.height));
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.width = Math.max(1, Math.round(W * dpr));
+      canvas.height = Math.max(1, Math.round(H * dpr));
+      ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+
+      state.targetZoom = clampZoom(state.targetZoom);
+      state.zoom = clampZoom(state.zoom);
+    }
+
+    function getUnit() {
+      const divW = W < 440 ? 18.2 : 16.5;
+      const base = Math.min(W / divW, H / 9.8);
+      return Math.max(13, Math.min(46, base)) * state.zoom;
+    }
+
+    function project(x: number, y: number, z: number, pFactor = 1) {
+      const u = getUnit();
+      const cx = W * 0.49 + state.panX + state.parallaxX * 14 * pFactor;
+      const cy = H * 0.51 + state.panY + state.parallaxY * 9 * pFactor;
+      return {
+        x: cx + (x - y) * u,
+        y: cy + (x + y) * (u * 0.5) - z * (u * 0.85),
+      };
+    }
+
+    function drawBox(
+      x: number,
+      y: number,
+      z: number,
+      dx: number,
+      dy: number,
+      dz: number,
+      topC: string,
+      leftC: string,
+      rightC: string,
+      outlineC: string,
+      pFactor = 1,
+      alpha = 1
+    ) {
+      const p100 = project(x + dx, y, z, pFactor);
+      const p110 = project(x + dx, y + dy, z, pFactor);
+      const p010 = project(x, y + dy, z, pFactor);
+
+      const p001 = project(x, y, z + dz, pFactor);
+      const p101 = project(x + dx, y, z + dz, pFactor);
+      const p111 = project(x + dx, y + dy, z + dz, pFactor);
+      const p011 = project(x, y + dy, z + dz, pFactor);
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 1;
+
+      ctx.beginPath();
+      ctx.moveTo(p001.x, p001.y);
+      ctx.lineTo(p101.x, p101.y);
+      ctx.lineTo(p111.x, p111.y);
+      ctx.lineTo(p011.x, p011.y);
+      ctx.closePath();
+      ctx.fillStyle = topC;
+      ctx.fill();
+      if (outlineC) {
+        ctx.strokeStyle = outlineC;
+        ctx.stroke();
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(p011.x, p011.y);
+      ctx.lineTo(p111.x, p111.y);
+      ctx.lineTo(p110.x, p110.y);
+      ctx.lineTo(p010.x, p010.y);
+      ctx.closePath();
+      ctx.fillStyle = leftC;
+      ctx.fill();
+      if (outlineC) {
+        ctx.strokeStyle = outlineC;
+        ctx.stroke();
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(p101.x, p101.y);
+      ctx.lineTo(p111.x, p111.y);
+      ctx.lineTo(p110.x, p110.y);
+      ctx.lineTo(p100.x, p100.y);
+      ctx.closePath();
+      ctx.fillStyle = rightC;
+      ctx.fill();
+      if (outlineC) {
+        ctx.strokeStyle = outlineC;
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawWireBox(
+      x: number,
+      y: number,
+      z: number,
+      dx: number,
+      dy: number,
+      dz: number,
+      strokeC: string,
+      fillC: string,
+      pFactor = 1
+    ) {
+      const pts = [
+        project(x, y, z, pFactor),
+        project(x + dx, y, z, pFactor),
+        project(x + dx, y + dy, z, pFactor),
+        project(x, y + dy, z, pFactor),
+        project(x, y, z + dz, pFactor),
+        project(x + dx, y, z + dz, pFactor),
+        project(x + dx, y + dy, z + dz, pFactor),
+        project(x, y + dy, z + dz, pFactor),
+      ];
+      ctx.save();
+      ctx.fillStyle = fillC;
+      ctx.beginPath();
+      ctx.moveTo(pts[4].x, pts[4].y);
+      ctx.lineTo(pts[5].x, pts[5].y);
+      ctx.lineTo(pts[6].x, pts[6].y);
+      ctx.lineTo(pts[7].x, pts[7].y);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = strokeC;
+      ctx.lineWidth = 1.25;
+      ctx.setLineDash([4, 3]);
+      const edges = [
+        [0, 1], [1, 2], [2, 3], [3, 0],
+        [4, 5], [5, 6], [6, 7], [7, 4],
+        [0, 4], [1, 5], [2, 6], [3, 7],
+      ];
+      ctx.beginPath();
+      edges.forEach(([a, b]) => {
+        ctx.moveTo(pts[a].x, pts[a].y);
+        ctx.lineTo(pts[b].x, pts[b].y);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawIslandBase(
+      x: number,
+      y: number,
+      z: number,
+      w: number,
+      d: number,
+      rimColor: string,
+      pFactor: number,
+      isHighlighted: boolean
+    ) {
+      const T = THEMES[activeTheme()];
+      drawBox(x + 0.35, y + 0.35, z - 0.65, w - 0.7, d - 0.7, 0.3, T.rockL, T.rockL, T.rockR, T.outline, pFactor);
+      drawBox(x + 0.15, y + 0.15, z - 0.38, w - 0.3, d - 0.3, 0.28, T.islandSideL, T.rockL, T.rockR, T.outline, pFactor);
+      drawBox(x, y, z - 0.12, w, d, 0.32, T.islandTop, T.islandSideL, T.islandSideR, isHighlighted ? rimColor : T.outline, pFactor);
+
+      ctx.save();
+      ctx.strokeStyle = T.grid;
+      ctx.lineWidth = 1;
+      for (let i = 1; i < w; i++) {
+        const a = project(x + i, y, z + 0.2, pFactor);
+        const b = project(x + i, y + d, z + 0.2, pFactor);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+      for (let j = 1; j < d; j++) {
+        const a = project(x, y + j, z + 0.2, pFactor);
+        const b = project(x + w, y + j, z + 0.2, pFactor);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+
+      const f0 = project(x, y + d, z + 0.18, pFactor);
+      const f1 = project(x + w, y + d, z + 0.18, pFactor);
+      const f2 = project(x + w, y, z + 0.18, pFactor);
+      ctx.strokeStyle = rimColor;
+      ctx.lineWidth = isHighlighted ? 2.5 : 1.6;
+      ctx.beginPath();
+      ctx.moveTo(f0.x, f0.y);
+      ctx.lineTo(f1.x, f1.y);
+      ctx.lineTo(f2.x, f2.y);
+      ctx.stroke();
+      ctx.restore();
+
+      const pebBob = prefersReducedMotion ? 0 : Math.sin(state.t * 2.2 + x) * 0.08;
+      drawBox(x + 0.2, y + d - 0.5, z - 0.95 + pebBob, 0.25, 0.25, 0.2, T.rockL, T.rockL, T.rockR, T.outline, pFactor);
+      drawBox(x + w - 0.6, y + 0.3, z - 1.05 - pebBob, 0.2, 0.2, 0.18, T.rockL, T.rockL, T.rockR, T.outline, pFactor);
+    }
+
+    function drawServerRack(
+      x: number,
+      y: number,
+      z: number,
+      h: number,
+      ledColor: string,
+      pFactor: number,
+      phase: number
+    ) {
+      const T = THEMES[activeTheme()];
+      drawBox(x, y, z, 0.72, 0.72, h, T.rackTop, T.rackL, T.rackR, T.outline, pFactor);
+      const slots = Math.max(2, Math.floor(h * 3));
+      for (let i = 0; i < slots; i++) {
+        const sz = z + 0.18 + i * 0.28;
+        if (sz > z + h - 0.15) break;
+        const a = project(x + 0.12, y + 0.72, sz, pFactor);
+        const b = project(x + 0.62, y + 0.72, sz, pFactor);
+        ctx.save();
+        ctx.strokeStyle = T.outline;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+
+        const on = prefersReducedMotion ? true : Math.sin(state.t * 4.5 + phase + i * 1.9) > -0.25;
+        const led = project(x + 0.55, y + 0.73, sz + 0.04, pFactor);
+        ctx.fillStyle = on ? ledColor : T.muted;
+        ctx.fillRect(led.x - 1.5, led.y - 1.5, 3, 3);
+        ctx.restore();
+      }
+    }
+
+    function queueLabel(
+      node: DioramaNode,
+      x: number,
+      y: number,
+      z: number,
+      accentColor: string,
+      pFactor: number,
+      active: boolean
+    ) {
+      const p = project(x, y, z, pFactor);
+      const useShort = getUnit() < 22 || W < 460;
+      const text = useShort ? node.shortLabel[state.lang] : node.label[state.lang];
+      state.labels.push({
+        id: node.id,
+        x: p.x,
+        y: p.y,
+        text,
+        accent: accentColor,
+        active,
+      });
+    }
+
+    // Draw all queued labels on full-DPR ctx with 2D collision-avoidance so labels stay crisp and never pile up
+    function renderLabels() {
+      const T = THEMES[activeTheme()];
+      const u = getUnit();
+      const compact = W < 460 || u < 21;
+      const fontSize = compact ? Math.max(8.5, Math.min(9.5, u * 0.5)) : Math.max(9.5, Math.min(11.5, 10.5 * Math.sqrt(state.zoom)));
+      const padX = compact ? 5 : 6;
+      const bh = compact ? 15 : 18;
+      const topLimit = 38;
+      const botLimit = H - 36;
+
+      ctx.save();
+      ctx.font = `700 ${fontSize.toFixed(1)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+
+      const boxes = state.labels
+        .map((lb) => {
+          const tw = ctx.measureText(lb.text).width;
+          const w = Math.ceil(tw + padX * 2 + 4);
+          const rawRx = Math.round(lb.x - w / 2);
+          const rawRy = Math.round(lb.y - bh / 2);
+          // Let off-screen islands slide off cleanly when zoomed/panned instead of sticking over visible islands
+          const onScreen = lb.x > -w * 0.35 && lb.x < W + w * 0.35 && lb.y > -20 && lb.y < H + 20;
+          if (!onScreen) return null;
+          const rx = Math.max(6, Math.min(W - w - 6, rawRx));
+          const ry = Math.max(topLimit, Math.min(botLimit - bh, rawRy));
+          return { ...lb, rx, ry, w, h: bh };
+        })
+        .filter((b): b is NonNullable<typeof b> => b !== null);
+
+      // Gentle iterative vertical separation for any overlapping pills
+      boxes.sort((a, b) => a.ry - b.ry);
+      for (let pass = 0; pass < 3; pass++) {
+        for (let i = 0; i < boxes.length; i++) {
+          for (let j = i + 1; j < boxes.length; j++) {
+            const a = boxes[i];
+            const b = boxes[j];
+            const overlapX = a.rx < b.rx + b.w + 3 && a.rx + a.w + 3 > b.rx;
+            const overlapY = a.ry < b.ry + b.h + 2 && a.ry + a.h + 2 > b.ry;
+            if (overlapX && overlapY) {
+              const push = Math.ceil((a.ry + a.h + 3 - b.ry) * 0.55);
+              a.ry = Math.max(topLimit, a.ry - push);
+              b.ry = Math.min(botLimit - b.h, b.ry + push);
+            }
+          }
+        }
+      }
+
+      for (const b of boxes) {
+        ctx.fillStyle = T.panelBg;
+        ctx.fillRect(b.rx, b.ry, b.w, b.h);
+        ctx.strokeStyle = b.active ? b.accent : T.panelBorder;
+        ctx.lineWidth = b.active ? 2 : 1;
+        ctx.strokeRect(b.rx + 0.5, b.ry + 0.5, b.w - 1, b.h - 1);
+
+        ctx.fillStyle = b.accent;
+        ctx.fillRect(b.rx + 3, b.ry + 4, 3, b.h - 8);
+
+        ctx.fillStyle = T.ink;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(b.text, b.rx + 9, b.ry + b.h / 2 + 0.5);
+      }
+
+      ctx.restore();
+    }
+
+    function drawFlow(
+      pts3d: Array<[number, number, number]>,
+      color: string,
+      dashed: boolean,
+      speed: number,
+      count: number,
+      pFactor = 1
+    ) {
+      const pts2d = pts3d.map(([x, y, z]) => project(x, y, z, pFactor));
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = dashed ? 1.3 : 2.1;
+      ctx.globalAlpha = dashed ? 0.5 : 0.65;
+      if (dashed) ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      pts2d.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.stroke();
+      ctx.restore();
+
+      const segs: Array<{ a: { x: number; y: number }; b: { x: number; y: number }; len: number }> = [];
+      let total = 0;
+      for (let i = 0; i < pts2d.length - 1; i++) {
+        const len = Math.hypot(pts2d[i + 1].x - pts2d[i].x, pts2d[i + 1].y - pts2d[i].y);
+        segs.push({ a: pts2d[i], b: pts2d[i + 1], len });
+        total += len;
+      }
+      if (total < 1) return;
+
+      const motionT = prefersReducedMotion ? 0.25 : state.t;
+      for (let k = 0; k < count; k++) {
+        const prog = ((motionT * speed + k / count) % 1) * total;
+        let acc = 0;
+        for (const s of segs) {
+          if (prog <= acc + s.len) {
+            const f = (prog - acc) / (s.len || 1);
+            const px = s.a.x + (s.b.x - s.a.x) * f;
+            const py = s.a.y + (s.b.y - s.a.y) * f;
+            ctx.save();
+            ctx.fillStyle = color;
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 6;
+            ctx.fillRect(px - 2.5, py - 2.5, 5, 5);
+            ctx.restore();
+            break;
+          }
+          acc += s.len;
+        }
+      }
+    }
+
+    function registerHit(id: string, x: number, y: number, z: number, radiusUnits: number, pFactor: number) {
+      const p = project(x, y, z, pFactor);
+      const r = radiusUnits * getUnit();
+      state.hitBoxes.push({ id, x: p.x, y: p.y, r });
+    }
+
+    function drawBackground() {
+      const T = THEMES[activeTheme()];
+      const grad = ctx.createRadialGradient(W * 0.5, H * 0.45, 20, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
+      grad.addColorStop(0, T.bgGrad);
+      grad.addColorStop(1, T.bg);
+      ctx.fillStyle = grad;
+      ctx.fillRect(-2, -2, W + 4, H + 4);
+
+      ctx.save();
+      ctx.strokeStyle = T.grid;
+      ctx.lineWidth = 1;
+      const u = getUnit() * 1.4;
+      const step = Math.max(12, u * 2);
+      const ox = ((state.panX * 0.35 + state.parallaxX * 4) % step + step) % step;
+      const oy = ((state.panY * 0.35 + state.parallaxY * 3) % u + u) % u;
+      const iMin = Math.floor((-H * 2 - step) / step) - 2;
+      const iMax = Math.ceil((W + H * 2 + step) / step) + 2;
+      for (let i = iMin; i <= iMax; i++) {
+        const xBase = ox + i * step;
+        // Top-left to bottom-right (\)
+        ctx.beginPath();
+        ctx.moveTo(xBase - 2 * oy, 0);
+        ctx.lineTo(xBase + 2 * (H - oy), H);
+        ctx.stroke();
+
+        // Top-right to bottom-left (/)
+        ctx.beginPath();
+        ctx.moveTo(xBase + 2 * oy, 0);
+        ctx.lineTo(xBase - 2 * (H - oy), H);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.save();
+      state.stars.forEach((st) => {
+        const sx = (st.x * W + state.parallaxX * 22 * st.d + W) % W;
+        const sy = (st.y * H + state.parallaxY * 14 * st.d + H) % H;
+        const alpha = prefersReducedMotion ? 0.5 : 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(state.t * 1.8 + st.p));
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = T.star;
+        ctx.fillRect(Math.round(sx), Math.round(sy), st.s * 2, st.s * 2);
+      });
+      ctx.restore();
+    }
+
+    // FossFLOW-style isometric floor zone grouping the 3 K3s nodes inside the private Tailscale Tailnet
+    function drawTailnetZone() {
+      const T = THEMES[activeTheme()];
+      const z = -0.82;
+      const pFactor = 0.94;
+      // L-shaped isometric zone wrapping Control Plane, Worker & Edge 5W while keeping B1F Sandbox outside
+      const poly3d: Array<[number, number]> = [
+        [-2.95, -2.75],
+        [4.55, -2.75],
+        [4.55, 3.98],
+        [1.15, 3.98],
+        [1.15, 1.95],
+        [-2.95, 1.95],
+      ];
+      const pts = poly3d.map(([x, y]) => project(x, y, z, pFactor));
+
+      ctx.save();
+      // Filled translucent floor mat
+      ctx.beginPath();
+      pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.closePath();
+      ctx.fillStyle = T.zoneFill;
+      ctx.fill();
+
+      // Subtle inner floor bevel border
+      ctx.strokeStyle = T.zoneBorder;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Solid corner brackets for crisp technical diagram feel
+      const cornerLen = Math.max(5, getUnit() * 0.34);
+      ctx.strokeStyle = T.zoneBorder;
+      ctx.lineWidth = 2;
+      for (let i = 0; i < pts.length; i++) {
+        const prev = pts[(i + pts.length - 1) % pts.length];
+        const curr = pts[i];
+        const next = pts[(i + 1) % pts.length];
+        const dPrev = Math.hypot(prev.x - curr.x, prev.y - curr.y) || 1;
+        const dNext = Math.hypot(next.x - curr.x, next.y - curr.y) || 1;
+        const t1 = Math.min(0.25, cornerLen / dPrev);
+        const t2 = Math.min(0.25, cornerLen / dNext);
+        ctx.beginPath();
+        ctx.moveTo(curr.x + (prev.x - curr.x) * t1, curr.y + (prev.y - curr.y) * t1);
+        ctx.lineTo(curr.x, curr.y);
+        ctx.lineTo(curr.x + (next.x - curr.x) * t2, curr.y + (next.y - curr.y) * t2);
+        ctx.stroke();
+      }
+
+      // Soft island drop shadows projected onto the Tailnet floor mat
+      const shadowPads: Array<[number, number, number, number]> = [
+        [-2.6, -1.2, 3.1, 2.7],   // Control Plane
+        [1.4, -2.45, 2.6, 2.3],   // Worker
+        [1.75, 2.05, 1.9, 1.7],   // Edge 5W
+      ];
+      ctx.fillStyle = T.shadow;
+      ctx.globalAlpha = 0.38;
+      for (const [sx, sy, sw, sd] of shadowPads) {
+        const s0 = project(sx + 0.15, sy + 0.15, z + 0.02, pFactor);
+        const s1 = project(sx + sw - 0.15, sy + 0.15, z + 0.02, pFactor);
+        const s2 = project(sx + sw - 0.15, sy + sd - 0.15, z + 0.02, pFactor);
+        const s3 = project(sx + 0.15, sy + sd - 0.15, z + 0.02, pFactor);
+        ctx.beginPath();
+        ctx.moveTo(s0.x, s0.y);
+        ctx.lineTo(s1.x, s1.y);
+        ctx.lineTo(s2.x, s2.y);
+        ctx.lineTo(s3.x, s3.y);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Isometric flat-on-floor label along the front-right edge (reads left-to-right cleanly)
+      const labelAnchor = project(4.35, 3.35, z + 0.02, pFactor);
+      const u = getUnit();
+      const fontSize = Math.max(8, Math.min(12.5, u * 0.4));
+      ctx.save();
+      ctx.translate(labelAnchor.x, labelAnchor.y);
+      // 2:1 isometric projection transform: text X along -y (+0.894, -0.447), text Y along +x (+0.894, +0.447)
+      ctx.transform(0.8944, -0.4472, 0.8944, 0.4472, 0, 0);
+      ctx.font = `700 ${fontSize.toFixed(1)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+      ctx.fillStyle = T.zoneLabel;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'bottom';
+      const floorText = W < 440 ? 'TAILSCALE · TAILNET' : 'TAILSCALE TAILNET · WIREGUARD';
+      ctx.fillText(floorText, 0, 0);
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    function render() {
+      if (!prefersReducedMotion) state.t += 0.016;
+      state.zoom += (state.targetZoom - state.zoom) * 0.14;
+      state.parallaxX += (state.mouseX - state.parallaxX) * 0.08;
+      state.parallaxY += (state.mouseY - state.parallaxY) * 0.08;
+
+      const tk = activeTheme();
+      const T = THEMES[tk];
+      state.hitBoxes = [];
+      state.labels = [];
+
+      drawBackground();
+      drawTailnetZone();
+
+      const bob = (n: DioramaNode) => (prefersReducedMotion ? 0 : Math.sin(state.t * 1.55 + n.phase) * 0.14);
+      const bCtrl = bob(NODES.control);
+      const bWork = bob(NODES.worker);
+      const bEdge = bob(NODES.edge);
+      const bIac = bob(NODES.iac) * 1.3;
+      const bSec = bob(NODES.secrets) * 1.3;
+      const bVlt = bob(NODES.vault) * 1.25;
+      const bSbx = bob(NODES.sandbox) * 0.7;
+
+      // 1. B1F SPAWNABLE SANDBOX (Underground blueprint layer)
+      {
+        const n = NODES.sandbox;
+        const hl = state.hoveredId === n.id || state.selectedId === n.id;
+        const z = n.wz + bSbx;
+        drawWireBox(n.wx - 1.0, n.wy - 0.8, z, 2.0, 1.6, 0.75, hl ? T.cyan : T.ghost, T.ghostFill, n.parallax);
+        drawWireBox(n.wx - 0.7, n.wy - 0.4, z + 0.75, 0.5, 0.5, 0.45, T.ghost, T.ghostFill, n.parallax);
+        drawWireBox(n.wx + 0.05, n.wy - 0.4, z + 0.75, 0.5, 0.5, 0.45, T.ghost, T.ghostFill, n.parallax);
+        queueLabel(n, n.wx, n.wy + 1.15, z - 0.25, T.cyan, n.parallax, hl);
+        registerHit(n.id, n.wx, n.wy, z + 0.4, 1.35, n.parallax);
+      }
+
+      // 2. WIREGUARD MESH PIPES BETWEEN THE 3 K3S ISLANDS
+      const C0 = NODES.control;
+      const W0 = NODES.worker;
+      const E0 = NODES.edge;
+      const I0 = NODES.iac;
+      const S0 = NODES.secrets;
+      const V0 = NODES.vault;
+
+      drawFlow(
+        [
+          [C0.wx + 1.5, C0.wy - 0.1, 0.12 + bCtrl],
+          [(C0.wx + W0.wx) * 0.5, (C0.wy + W0.wy) * 0.5, 0.12 + (bCtrl + bWork) * 0.5],
+          [W0.wx - 1.3, W0.wy + 0.1, 0.12 + bWork],
+        ],
+        T.pipeGlow,
+        false,
+        0.36,
+        2,
+        1.0
+      );
+
+      drawFlow(
+        [
+          [E0.wx - 0.7, E0.wy - 0.7, 0.18 + bEdge],
+          [0.8, 1.8, 0.15],
+          [C0.wx + 0.3, C0.wy + 1.3, 0.18 + bCtrl],
+        ],
+        T.amber,
+        true,
+        0.28,
+        2,
+        1.05
+      );
+
+      drawFlow(
+        [
+          [E0.wx + 0.4, E0.wy - 0.8, 0.18 + bEdge],
+          [2.9, 0.9, 0.15],
+          [W0.wx + 0.1, W0.wy + 1.1, 0.18 + bWork],
+        ],
+        T.amber,
+        true,
+        0.24,
+        1,
+        1.05
+      );
+
+      // 3. UPPER SATELLITE BEAMS
+      drawFlow(
+        [
+          [I0.wx + 0.5, I0.wy, I0.wz + 0.2 + bIac],
+          [-2.6, 0.2, 1.4],
+          [C0.wx - 0.8, C0.wy - 0.6, 1.8 + bCtrl],
+        ],
+        T.cyan,
+        true,
+        0.34,
+        2,
+        1.15
+      );
+
+      drawFlow(
+        [
+          [S0.wx, S0.wy + 0.4, S0.wz + bSec],
+          [-0.7, -0.9, 1.7],
+          [C0.wx + 0.1, C0.wy - 0.7, 1.4 + bCtrl],
+        ],
+        T.amber,
+        true,
+        0.26,
+        1,
+        1.15
+      );
+
+      drawFlow(
+        [
+          [W0.wx + 0.4, W0.wy - 0.6, 0.95 + bWork],
+          [2.8, -2.2, 1.65],
+          [V0.wx, V0.wy + 0.4, V0.wz + 0.1 + bVlt],
+        ],
+        T.cyan,
+        true,
+        0.32,
+        2,
+        1.15
+      );
+
+      // 4. CONTROL PLANE ISLAND (Main VPS)
+      {
+        const n = NODES.control;
+        const hl = state.hoveredId === n.id || state.selectedId === n.id;
+        const z = n.wz + bCtrl;
+        drawIslandBase(n.wx - 1.5, n.wy - 1.3, z, 3.1, 2.7, T.green, n.parallax, hl);
+
+        drawServerRack(n.wx - 1.15, n.wy - 0.95, z + 0.2, 1.45, T.green, n.parallax, 0);
+        drawServerRack(n.wx - 0.25, n.wy - 0.95, z + 0.2, 1.25, T.cyan, n.parallax, 1.4);
+
+        const beaconZ = z + 1.9 + (prefersReducedMotion ? 0 : Math.sin(state.t * 3.6) * 0.12);
+        drawBox(n.wx - 0.95, n.wy - 0.75, beaconZ, 0.32, 0.32, 0.32, T.cyan, T.accent, T.pipe, T.outline, n.parallax);
+
+        drawBox(n.wx + 0.65, n.wy - 0.85, z + 0.2, 0.65, 0.55, 0.65, T.rackTop, T.rackL, T.rackR, T.outline, n.parallax);
+        for (let b = 0; b < 3; b++) {
+          const bh = 0.14 + 0.14 * (0.5 + 0.5 * Math.sin((prefersReducedMotion ? 0.8 : state.t * 3) + b * 1.4));
+          const bp = project(n.wx + 0.78 + b * 0.16, n.wy - 0.29, z + 0.42, n.parallax);
+          ctx.fillStyle = T.accent;
+          ctx.fillRect(bp.x - 1.5, bp.y - bh * 18, 3, bh * 18);
+        }
+
+        drawBox(n.wx - 1.0, n.wy + 0.35, z + 0.2, 0.48, 0.48, 0.45, T.purple, T.rackL, T.rackR, T.outline, n.parallax);
+        drawBox(n.wx - 0.35, n.wy + 0.45, z + 0.2, 0.42, 0.42, 0.36, T.amber, T.rackL, T.rackR, T.outline, n.parallax);
+        drawBox(n.wx + 0.7, n.wy + 0.35, z + 0.2, 0.55, 0.55, 0.35, T.green, T.pcb, T.islandSideR, T.outline, n.parallax);
+
+        queueLabel(n, n.wx - 0.1, n.wy + 1.85, z - 0.05, T.green, n.parallax, hl);
+        registerHit(n.id, n.wx, n.wy, z + 0.6, 1.85, n.parallax);
+      }
+
+      // 5. WORKER NODE ISLAND (Second VPS + Falco IDS + Vault Bridge)
+      {
+        const n = NODES.worker;
+        const hl = state.hoveredId === n.id || state.selectedId === n.id;
+        const z = n.wz + bWork;
+        drawIslandBase(n.wx - 1.3, n.wy - 1.15, z, 2.6, 2.3, T.purple, n.parallax, hl);
+
+        drawServerRack(n.wx - 0.95, n.wy - 0.85, z + 0.2, 1.2, T.purple, n.parallax, 2.5);
+        drawBox(n.wx + 0.1, n.wy - 0.75, z + 0.2, 0.65, 0.65, 0.32, T.cyan, T.rackL, T.rackR, T.outline, n.parallax);
+        drawBox(n.wx + 0.1, n.wy - 0.75, z + 0.54, 0.65, 0.65, 0.32, T.amber, T.rackL, T.rackR, T.outline, n.parallax);
+
+        drawBox(n.wx - 0.1, n.wy + 0.25, z + 0.2, 0.42, 0.42, 0.85, T.purple, T.rackL, T.rackR, T.outline, n.parallax);
+        const radarCenter = project(n.wx + 0.11, n.wy + 0.46, z + 1.08, n.parallax);
+        const radProg = prefersReducedMotion ? 0.5 : (state.t * 0.65) % 1;
+        ctx.save();
+        ctx.strokeStyle = T.purple;
+        ctx.globalAlpha = (1 - radProg) * 0.85;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(radarCenter.x, radarCenter.y, radProg * getUnit() * 1.15, radProg * getUnit() * 0.58, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        queueLabel(n, n.wx + 0.1, n.wy + 1.6, z - 0.05, T.purple, n.parallax, hl);
+        registerHit(n.id, n.wx, n.wy, z + 0.55, 1.65, n.parallax);
+      }
+
+      // 6. EDGE ARM64 MINI-ISLAND (5W Board + Gatus Probes)
+      {
+        const n = NODES.edge;
+        const hl = state.hoveredId === n.id || state.selectedId === n.id;
+        const z = n.wz + bEdge;
+        drawIslandBase(n.wx - 0.95, n.wy - 0.85, z, 1.9, 1.7, T.amber, n.parallax, hl);
+
+        drawBox(n.wx - 0.65, n.wy - 0.45, z + 0.22, 1.25, 0.9, 0.14, T.pcb, T.islandSideL, T.islandSideR, T.outline, n.parallax);
+        drawBox(n.wx - 0.25, n.wy - 0.2, z + 0.36, 0.38, 0.38, 0.1, T.rackR, T.outline, T.outline, T.outline, n.parallax);
+        drawBox(n.wx + 0.28, n.wy - 0.38, z + 0.36, 0.3, 0.28, 0.22, T.ink, T.muted, T.rackR, T.outline, n.parallax);
+        drawBox(n.wx + 0.28, n.wy + 0.02, z + 0.36, 0.3, 0.28, 0.22, T.ink, T.muted, T.rackR, T.outline, n.parallax);
+        drawBox(n.wx - 0.55, n.wy - 0.38, z + 0.36, 0.65, 0.1, 0.12, T.amber, T.amber, T.rackR, T.outline, n.parallax);
+
+        const hb = project(n.wx - 0.5, n.wy + 0.25, z + 0.42, n.parallax);
+        ctx.fillStyle = prefersReducedMotion || Math.sin(state.t * 6) > 0 ? T.accent : T.amber;
+        ctx.fillRect(hb.x - 2, hb.y - 2, 4, 4);
+
+        queueLabel(n, n.wx, n.wy + 1.35, z - 0.05, T.amber, n.parallax, hl);
+        registerHit(n.id, n.wx, n.wy, z + 0.4, 1.35, n.parallax);
+      }
+
+      // 7. FLOATING SATELLITES (Upper parallax layer)
+      {
+        const n = NODES.iac;
+        const hl = state.hoveredId === n.id || state.selectedId === n.id;
+        const z = n.wz + bIac;
+        drawBox(n.wx - 0.55, n.wy - 0.45, z, 1.1, 0.9, 0.45, T.rackTop, T.rackL, T.rackR, hl ? T.cyan : T.outline, n.parallax);
+        drawBox(n.wx - 0.35, n.wy - 0.25, z + 0.45, 0.7, 0.5, 0.2, T.cyan, T.rackL, T.rackR, T.outline, n.parallax);
+        queueLabel(n, n.wx, n.wy - 0.95, z + 0.9, T.cyan, n.parallax, hl);
+        registerHit(n.id, n.wx, n.wy, z + 0.3, 1.2, n.parallax);
+      }
+
+      {
+        const n = NODES.secrets;
+        const hl = state.hoveredId === n.id || state.selectedId === n.id;
+        const z = n.wz + bSec;
+        drawBox(n.wx - 0.4, n.wy - 0.4, z, 0.8, 0.8, 0.8, T.amber, T.rackL, T.rackR, hl ? T.amber : T.outline, n.parallax);
+        queueLabel(n, n.wx, n.wy - 0.9, z + 1.1, T.amber, n.parallax, hl);
+        registerHit(n.id, n.wx, n.wy, z + 0.4, 1.1, n.parallax);
+      }
+
+      {
+        const n = NODES.vault;
+        const hl = state.hoveredId === n.id || state.selectedId === n.id;
+        const z = n.wz + bVlt;
+        drawBox(n.wx - 0.5, n.wy - 0.45, z, 1.0, 0.9, 0.35, T.cyan, T.rackL, T.rackR, hl ? T.cyan : T.outline, n.parallax);
+        drawBox(n.wx - 0.42, n.wy - 0.37, z + 0.4, 0.84, 0.74, 0.35, T.accent, T.rackL, T.rackR, hl ? T.cyan : T.outline, n.parallax);
+        queueLabel(n, n.wx + 0.1, n.wy - 0.85, z + 1.05, T.cyan, n.parallax, hl);
+        registerHit(n.id, n.wx, n.wy, z + 0.45, 1.2, n.parallax);
+      }
+
+      // Subtle CRT scanlines in DMG 8-Bit mode
+      if (tk === 'dmg') {
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,0.07)';
+        for (let y = 0; y < H; y += 4) {
+          ctx.fillRect(0, y, W, 1);
+        }
+        ctx.restore();
+      }
+
+      // Draw crisp, collision-free labels on top
+      renderLabels();
+    }
+
+    function hitTest(clientX: number, clientY: number, isTouch = false): string | null {
+      const rect = stage.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      const scale = isTouch ? 1.25 : 1;
+      for (let i = state.hitBoxes.length - 1; i >= 0; i--) {
+        const hb = state.hitBoxes[i];
+        if (Math.hypot(x - hb.x, y - hb.y) <= hb.r * scale) {
+          return hb.id;
+        }
+      }
+      return null;
+    }
+
+    // Toolbar buttons
+    dmgBtn?.addEventListener(
+      'click',
+      () => {
+        state.dmgOverride = !state.dmgOverride;
+        applyChromeTheme();
+      },
+      { signal }
+    );
+
+    zoomInBtn?.addEventListener(
+      'click',
+      () => {
+        state.targetZoom = clampZoom(state.targetZoom * 1.2);
+      },
+      { signal }
+    );
+
+    zoomOutBtn?.addEventListener(
+      'click',
+      () => {
+        state.targetZoom = clampZoom(state.targetZoom / 1.2);
+      },
+      { signal }
+    );
+
+    resetBtn?.addEventListener(
+      'click',
+      () => {
+        state.panX = 0;
+        state.panY = 2;
+        state.targetZoom = 1;
+        selectNode(null);
+      },
+      { signal }
+    );
+
+    fsBtn?.addEventListener(
+      'click',
+      () => {
+        setFullscreen(!state.fullscreen);
+      },
+      { signal }
+    );
+
+    document.addEventListener(
+      'fullscreenchange',
+      () => {
+        if (!document.fullscreenElement && state.fullscreen) {
+          state.fullscreen = false;
+          syncFullscreenUI();
+        }
+      },
+      { signal }
+    );
+
+    inspClose?.addEventListener(
+      'click',
+      (e) => {
+        e.stopPropagation();
+        selectNode(null);
+      },
+      { signal }
+    );
+
+    // Pointer + multi-touch pinch + wheel interactions
+    stage.addEventListener(
+      'pointerdown',
+      (e) => {
+        const target = e.target as Element | null;
+        if (target?.closest('[data-diorama-inspector]')) return;
+
+        state.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        try {
+          stage.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore if capture is unavailable
+        }
+
+        if (state.activePointers.size === 2) {
+          const pts = Array.from(state.activePointers.values());
+          state.pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+          state.pinchStartZoom = state.targetZoom;
+          state.dragging = false;
+          state.dragMoved = true;
+          return;
+        }
+
+        state.dragging = true;
+        state.dragMoved = false;
+        state.dragStartX = e.clientX;
+        state.dragStartY = e.clientY;
+        state.panStartX = state.panX;
+        state.panStartY = state.panY;
+      },
+      { signal }
+    );
+
+    stage.addEventListener(
+      'pointermove',
+      (e) => {
+        const rect = stage.getBoundingClientRect();
+        if (e.pointerType !== 'touch' && rect.width > 0 && rect.height > 0) {
+          state.mouseX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+          state.mouseY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+        }
+
+        if (state.activePointers.has(e.pointerId)) {
+          state.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        }
+
+        if (state.activePointers.size === 2) {
+          const pts = Array.from(state.activePointers.values());
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          if (state.pinchStartDist > 0) {
+            state.targetZoom = clampZoom(state.pinchStartZoom * (dist / state.pinchStartDist));
+          }
+          return;
+        }
+
+        if (state.dragging) {
+          const dx = e.clientX - state.dragStartX;
+          const dy = e.clientY - state.dragStartY;
+          if (Math.hypot(dx, dy) > 5) state.dragMoved = true;
+          const maxPanX = Math.max(220, W * 0.45);
+          const maxPanY = Math.max(160, H * 0.4);
+          state.panX = Math.max(-maxPanX, Math.min(maxPanX, state.panStartX + dx));
+          state.panY = Math.max(-maxPanY, Math.min(maxPanY, state.panStartY + dy));
+          return;
+        }
+
+        const target = e.target as Element | null;
+        if (target?.closest('[data-diorama-inspector]')) {
+          state.hoveredId = null;
+          stage.style.cursor = 'default';
+          return;
+        }
+
+        if (e.pointerType !== 'touch') {
+          const hit = hitTest(e.clientX, e.clientY, false);
+          state.hoveredId = hit;
+          stage.style.cursor = hit ? 'pointer' : 'grab';
+        }
+      },
+      { signal }
+    );
+
+    function finishPointer(e: PointerEvent) {
+      state.activePointers.delete(e.pointerId);
+      // Avoid sudden pan jump when lifting one finger after a 2-finger pinch
+      if (state.activePointers.size === 1) {
+        const remaining = Array.from(state.activePointers.values())[0];
+        state.dragging = true;
+        state.dragMoved = true;
+        state.dragStartX = remaining.x;
+        state.dragStartY = remaining.y;
+        state.panStartX = state.panX;
+        state.panStartY = state.panY;
+        return;
+      }
+      if (!state.dragging) return;
+      state.dragging = false;
+      if (!state.dragMoved && state.activePointers.size === 0) {
+        const hit = hitTest(e.clientX, e.clientY, e.pointerType === 'touch');
+        selectNode(hit === state.selectedId ? null : hit);
+      }
+    }
+
+    stage.addEventListener('pointerup', finishPointer, { signal });
+    stage.addEventListener(
+      'pointercancel',
+      (e) => {
+        state.activePointers.delete(e.pointerId);
+        state.dragging = false;
+      },
+      { signal }
+    );
+
+    stage.addEventListener(
+      'pointerleave',
+      () => {
+        if (!state.dragging) {
+          state.hoveredId = null;
+          state.mouseX = 0;
+          state.mouseY = 0;
+        }
+      },
+      { signal }
+    );
+
+    stage.addEventListener(
+      'wheel',
+      (e) => {
+        const target = e.target as Element | null;
+        if (target?.closest('[data-diorama-inspector]')) return;
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.09 : 1 / 1.09;
+        state.targetZoom = clampZoom(state.targetZoom * factor);
+      },
+      { passive: false, signal }
+    );
+
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'Escape') {
+          if (state.selectedId) {
+            selectNode(null);
+          } else if (state.fullscreen) {
+            setFullscreen(false);
+          }
+        }
+      },
+      { signal }
+    );
+
+    // Sync automatically with html[data-theme] and html[data-lang]
+    const attrObserver = new MutationObserver((mutations) => {
+      let themeChanged = false;
+      let langChanged = false;
+      for (const m of mutations) {
+        if (m.attributeName === 'data-theme') themeChanged = true;
+        if (m.attributeName === 'data-lang') langChanged = true;
+      }
+      if (themeChanged) {
+        state.dmgOverride = false;
+        state.theme = getHostTheme();
+        applyChromeTheme();
+      }
+      if (langChanged) {
+        state.lang = getHostLang();
+        if (state.selectedId && NODES[state.selectedId]) {
+          renderInspector(NODES[state.selectedId]);
+        }
+      }
+    });
+    attrObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme', 'data-lang'],
+    });
+
+    const resizeObserver = new ResizeObserver(() => resize());
+    resizeObserver.observe(stage);
+    window.addEventListener('resize', resize, { signal });
+
+    function loop() {
+      if (destroyed) return;
+      if (!document.hidden) render();
+      rafId = window.requestAnimationFrame(loop);
+    }
+
+    resize();
+    applyChromeTheme();
+    render();
+    rafId = window.requestAnimationFrame(loop);
+
+    return () => {
+      destroyed = true;
+      mountedRoots.delete(root);
+      if (state.fullscreen) {
+        state.fullscreen = false;
+        document.documentElement.classList.remove('lab-diorama-fs-lock');
+        if (document.fullscreenElement === root && typeof document.exitFullscreen === 'function') {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+      if (rafId) window.cancelAnimationFrame(rafId);
+      attrObserver.disconnect();
+      resizeObserver.disconnect();
+      ac.abort();
+    };
+  }
+
+  function mountAll() {
+    document.querySelectorAll<HTMLElement>('[data-lab-diorama]').forEach((el) => {
+      if (mountedRoots.has(el)) return;
+      mountedRoots.add(el);
+      const cleanup = initDiorama(el);
+      activeCleanups.add(cleanup);
+    });
+  }
+
+  function unmountAll() {
+    activeCleanups.forEach((fn) => fn());
+    activeCleanups.clear();
+  }
+
+  const win = window as Window & { __gianvLabDioramaHooks?: boolean };
+  if (!win.__gianvLabDioramaHooks) {
+    win.__gianvLabDioramaHooks = true;
+    document.addEventListener('astro:before-swap', unmountAll);
+    document.addEventListener('astro:page-load', mountAll);
+  }
+
+  mountAll();
+</script>
