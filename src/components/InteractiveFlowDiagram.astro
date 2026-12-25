@@ -1,0 +1,1603 @@
+---
+import type { FlowDiagramConfig } from '../data/flow-diagrams';
+
+interface Props {
+  config: FlowDiagramConfig;
+}
+
+const { config } = Astro.props;
+
+function pointsToPath(points: [number, number][]): string {
+  if (!points.length) return '';
+  return points
+    .map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x} ${y}`)
+    .join(' ');
+}
+
+const defaultMode = config.modes[0];
+---
+
+<figure
+  id={config.id}
+  class="gb-diagram flow-diag"
+  data-flow-diagram
+  aria-label={config.ariaLabel.en}
+>
+  <div class="gb-diag-bar flow-diag-bar">
+    <span class="gb-diag-title">
+      <span data-lang-only="en">{config.figureTitle.en}</span>
+      <span data-lang-only="es">{config.figureTitle.es}</span>
+    </span>
+
+    <div class="flow-diag-controls" role="toolbar" aria-label="Diagram controls">
+      <button
+        type="button"
+        class="flow-ctrl-btn"
+        data-flow-dmg
+        aria-pressed="false"
+        title="Toggle Game Boy DMG 8-Bit palette"
+      >
+        DMG 8-Bit
+      </button>
+
+      <div class="flow-zoom-group" role="group" aria-label="Zoom">
+        <button
+          type="button"
+          class="flow-ctrl-btn flow-zoom-btn"
+          data-flow-zoom-out
+          aria-label="Zoom out"
+          title="Zoom out"
+        >−</button>
+        <button
+          type="button"
+          class="flow-ctrl-btn flow-zoom-btn flow-zoom-reset"
+          data-flow-reset
+          title="Reset view"
+        >Reset</button>
+        <button
+          type="button"
+          class="flow-ctrl-btn flow-zoom-btn"
+          data-flow-zoom-in
+          aria-label="Zoom in"
+          title="Zoom in"
+        >+</button>
+      </div>
+
+      <button
+        type="button"
+        class="flow-ctrl-btn flow-fs-btn"
+        data-flow-fullscreen
+        aria-pressed="false"
+        aria-label="Toggle fullscreen"
+        title="Fullscreen / Pantalla completa"
+      >
+        <svg class="flow-fs-icon flow-fs-enter" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <path fill="currentColor" d="M2 2h4v2H4v2H2V2zm8 0h4v4h-2V4h-2V2zM2 10h2v2h2v2H2v-4zm10 2v-2h2v4h-4v-2h2z" />
+        </svg>
+        <svg class="flow-fs-icon flow-fs-exit" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <path fill="currentColor" d="M4 2h2v4H2V4h2V2zm6 0h2v2h2v2h-4V2zM2 10h4v4H4v-2H2v-2zm8 0h4v2h-2v2h-2v-4z" />
+        </svg>
+        <span class="flow-fs-label">
+          <span data-lang-only="en" data-fs-enter>Full</span>
+          <span data-lang-only="es" data-fs-enter>Full</span>
+          <span data-lang-only="en" data-fs-exit hidden>Exit</span>
+          <span data-lang-only="es" data-fs-exit hidden>Salir</span>
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mode Selector Strip + Compact Space-Station HUD Tag -->
+  <div class="flow-modebar">
+    <div class="flow-modes" role="tablist" aria-label="Architecture flow modes">
+      {config.modes.map((m, idx) => (
+        <button
+          type="button"
+          class={`flow-mode-btn ${idx === 0 ? 'is-active' : ''}`}
+          role="tab"
+          aria-selected={idx === 0 ? 'true' : 'false'}
+          data-flow-mode={m.id}
+        >
+          <span class="px-icon" aria-hidden="true" style={`--icon:url(/icons/pixel/${m.icon}.svg)`}></span>
+          <span data-lang-only="en">{m.label.en}</span>
+          <span data-lang-only="es">{m.label.es}</span>
+        </button>
+      ))}
+    </div>
+
+    <div class="flow-hud-badge" aria-hidden="true">
+      <svg class="flow-visor-icon" viewBox="0 0 12 12" width="12" height="12">
+        <rect x="2" y="1" width="8" height="2" fill="currentColor" />
+        <rect x="1" y="3" width="10" height="6" fill="currentColor" />
+        <rect x="3" y="4" width="6" height="3" class="flow-visor-glass" />
+        <rect x="2" y="9" width="8" height="2" fill="currentColor" />
+      </svg>
+      <span>{config.hudTag}</span>
+    </div>
+  </div>
+
+  <!-- Interactive 2D Retro Schematic Stage (Native Pan + Pinch-Zoom + Tap-to-Inspect) -->
+  <div class="flow-stage" data-flow-stage>
+    <div class="flow-viewport" data-flow-viewport>
+      <svg
+        class="flow-svg"
+        viewBox={`0 0 ${config.viewBox.w} ${config.viewBox.h}`}
+        role="img"
+        aria-label={config.ariaLabel.en}
+        data-flow-svg
+      >
+        <defs>
+          <pattern id={`${config.id}-hazard`} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="4" height="8" class="svg-hazard-a" />
+            <rect x="4" width="4" height="8" class="svg-hazard-b" />
+          </pattern>
+          <pattern id={`${config.id}-iso`} width="32" height="16" patternUnits="userSpaceOnUse">
+            <path d="M 0 8 L 16 0 L 32 8 L 16 16 Z" fill="none" class="svg-iso-grid" stroke-width="0.8" />
+          </pattern>
+          <marker id={`${config.id}-arr`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" class="svg-arr-muted" />
+          </marker>
+          <marker id={`${config.id}-arr-cyan`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" class="svg-arr-cyan" />
+          </marker>
+          <marker id={`${config.id}-arr-green`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" class="svg-arr-green" />
+          </marker>
+          <marker id={`${config.id}-arr-purple`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" class="svg-arr-purple" />
+          </marker>
+          <marker id={`${config.id}-arr-amber`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" class="svg-arr-amber" />
+          </marker>
+        </defs>
+
+        <g data-flow-camera>
+          <!-- Subtle 2D isometric blueprint backdrop grid -->
+          <rect x="-120" y="-120" width={config.viewBox.w + 240} height={config.viewBox.h + 240} fill={`url(#${config.id}-iso)`} />
+
+          <!-- Security Zones (Airlock Chamber & Private K3s Cluster) -->
+          {config.zones.map((z) => (
+            <g class={`svg-zone svg-zone-${z.style ?? 'cluster'} svg-c-${z.accent ?? 'green'}`} data-zone-id={z.id}>
+              <rect x={z.x} y={z.y} width={z.w} height={z.h} class="svg-zone-box" />
+              {z.style === 'airlock' && (
+                <>
+                  <rect x={z.x} y={z.y} width={z.w} height="5" fill={`url(#${config.id}-hazard)`} />
+                  <rect x={z.x} y={z.y + z.h - 5} width={z.w} height="5" fill={`url(#${config.id}-hazard)`} />
+                </>
+              )}
+              <text x={z.x + 10} y={z.y + 16} class="svg-zone-label" data-i18n-en={z.label.en} data-i18n-es={z.label.es}>
+                {z.label.en}
+              </text>
+            </g>
+          ))}
+
+          <!-- Pod Containers rendered first so sub-modules sit cleanly inside -->
+          {config.nodes.filter((n) => n.kind === 'pod').map((n) => (
+            <g
+              class={`svg-node svg-node-pod svg-c-${n.color}`}
+              data-flow-node={n.id}
+              tabindex="0"
+              role="button"
+              aria-label={n.title.en}
+            >
+              <rect x={n.x + 4} y={n.y + 4} width={n.w} height={n.h} class="svg-shadow" />
+              <rect x={n.x} y={n.y} width={n.w} height={n.h} class="svg-card-bg" />
+              <rect x={n.x} y={n.y} width={n.w} height="5" class="svg-card-rail" />
+              <rect x={n.x + n.w - 11} y={n.y + 11} width="5" height="5" class="svg-led" />
+              <text x={n.x + 10} y={n.y + 20} class="svg-node-tag" data-i18n-en={n.tag.en} data-i18n-es={n.tag.es}>
+                {n.tag.en}
+              </text>
+              <text x={n.x + 10} y={n.y + 37} class="svg-node-title" data-i18n-en={n.title.en} data-i18n-es={n.title.es}>
+                {n.title.en}
+              </text>
+              <text x={n.x + 10} y={n.y + 52} class="svg-node-sub" data-i18n-en={n.sub.en} data-i18n-es={n.sub.es}>
+                {n.sub.en}
+              </text>
+              {n.id === 'n-n8n' && (
+                <g class="svg-pod-slots" aria-hidden="true">
+                  <rect x={n.x + 10} y={n.y + 72} width={n.w - 20} height="56" class="svg-sub-inset" />
+                  <text x={n.x + n.w / 2} y={n.y + 96} text-anchor="middle" class="svg-slot-title">Telegram UX</text>
+                  <text x={n.x + n.w / 2} y={n.y + 112} text-anchor="middle" class="svg-slot-sub" data-i18n-en="Cards · Buttons" data-i18n-es="Tarjetas · Botones">Cards · Buttons</text>
+
+                  <rect x={n.x + 10} y={n.y + 142} width={n.w - 20} height="56" class="svg-sub-inset" />
+                  <text x={n.x + n.w / 2} y={n.y + 166} text-anchor="middle" class="svg-slot-title">Airlock IMAP</text>
+                  <text x={n.x + n.w / 2} y={n.y + 182} text-anchor="middle" class="svg-slot-sub" data-i18n-en="Anti-OTP · Vault" data-i18n-es="Anti-OTP · Vault">Anti-OTP · Vault</text>
+
+                  <rect x={n.x + 10} y={n.y + 212} width={n.w - 20} height="56" class="svg-sub-inset" />
+                  <text x={n.x + n.w / 2} y={n.y + 236} text-anchor="middle" class="svg-slot-title" data-i18n-en="Nightly Pulse" data-i18n-es="Pulso Nocturno">Nightly Pulse</text>
+                  <text x={n.x + n.w / 2} y={n.y + 252} text-anchor="middle" class="svg-slot-sub" data-i18n-en="Daily digest" data-i18n-es="Resumen diario">Daily digest</text>
+                </g>
+              )}
+            </g>
+          ))}
+
+          <!-- Orthogonal Circuit Conduit Edges -->
+          {config.edges.map((e) => (
+            <g class={`svg-edge-group svg-c-${e.color}`} data-flow-edge={e.id}>
+              <path
+                d={pointsToPath(e.points)}
+                fill="none"
+                class={`svg-edge ${e.dashed ? 'is-dashed' : ''}`}
+                marker-end={`url(#${config.id}-arr)`}
+                data-marker-default={`url(#${config.id}-arr)`}
+                data-marker-active={`url(#${config.id}-arr-${e.color})`}
+              />
+            </g>
+          ))}
+
+          <!-- Standard & Sub-module 2D Pixel Cards -->
+          {config.nodes.filter((n) => n.kind !== 'pod').map((n) => (
+            <g
+              class={`svg-node ${n.kind === 'sub' ? 'svg-node-subcard' : 'svg-node-card'} svg-c-${n.color}`}
+              data-flow-node={n.id}
+              tabindex="0"
+              role="button"
+              aria-label={n.title.en}
+            >
+              <rect x={n.x + 3} y={n.y + 3} width={n.w} height={n.h} class="svg-shadow" />
+              <rect x={n.x} y={n.y} width={n.w} height={n.h} class="svg-card-bg" />
+              <rect x={n.x} y={n.y} width={n.w} height={n.kind === 'sub' ? 3 : 4} class="svg-card-rail" />
+              <rect x={n.x + n.w - 9} y={n.y + 8} width="4" height="4" class="svg-led" />
+              <text
+                x={n.x + 9}
+                y={n.y + (n.kind === 'sub' ? 16 : 19)}
+                class="svg-node-tag"
+                data-i18n-en={n.tag.en}
+                data-i18n-es={n.tag.es}
+              >
+                {n.tag.en}
+              </text>
+              <text
+                x={n.x + 9}
+                y={n.y + (n.kind === 'sub' ? 31 : 40)}
+                class={n.kind === 'sub' ? 'svg-sub-title' : 'svg-node-title'}
+                data-i18n-en={n.title.en}
+                data-i18n-es={n.title.es}
+              >
+                {n.title.en}
+              </text>
+              <text
+                x={n.x + 9}
+                y={n.y + (n.kind === 'sub' ? (n.h <= 52 ? 43 : 49) : (n.h <= 72 ? 58 : 60))}
+                class="svg-node-sub"
+                data-i18n-en={n.sub.en}
+                data-i18n-es={n.sub.es}
+              >
+                {n.sub.en}
+              </text>
+            </g>
+          ))}
+
+          <!-- Animated Pixel Data Packets Layer -->
+          <g class="svg-packets" data-flow-packets aria-hidden="true"></g>
+        </g>
+      </svg>
+
+      <!-- Subtle floating interaction hint inside stage (never steals layout height) -->
+      <div class="flow-stage-hint" aria-hidden="true">
+        <span class="flow-hint-desktop" data-lang-only="en">Drag · Scroll zoom · Click any module</span>
+        <span class="flow-hint-desktop" data-lang-only="es">Arrastra · Scroll zoom · Click en un módulo</span>
+        <span class="flow-hint-mobile" data-lang-only="en">Pinch/Drag to zoom · Tap any module</span>
+        <span class="flow-hint-mobile" data-lang-only="es">Pellizca/Arrastra · Toca un módulo</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compact Mode Caption / Node Inspector Strip (inline below stage; floating sheet in fullscreen!) -->
+  <div class="flow-caption-bar" data-flow-caption-bar role="region" aria-live="polite">
+    <div class="flow-caption-mode" data-flow-mode-caption>
+      <span class="flow-caption-pill" data-flow-caption-pill>{defaultMode.label.en}</span>
+      <p class="flow-caption-text" data-flow-caption-text>{defaultMode.caption.en}</p>
+    </div>
+
+    <div class="flow-inspector" data-flow-inspector hidden role="region" aria-live="polite" aria-label="Module details">
+      <div class="flow-insp-top">
+        <div class="flow-insp-meta">
+          <span class="flow-insp-tag" data-flow-insp-tag></span>
+          <strong class="flow-insp-title" data-flow-insp-title></strong>
+          <span class="flow-insp-status" data-flow-insp-status></span>
+        </div>
+        <button type="button" class="flow-insp-close" data-flow-insp-close aria-label="Close inspector">×</button>
+      </div>
+      <p class="flow-insp-desc" data-flow-insp-desc></p>
+      <div class="flow-insp-chips" data-flow-insp-chips></div>
+    </div>
+  </div>
+
+  <div class="gb-diag-foot flow-diag-foot">
+    <span data-lang-only="en" set:html={config.footer.left.en} />
+    <span data-lang-only="en" set:html={config.footer.right.en} />
+    <span data-lang-only="es" set:html={config.footer.left.es} />
+    <span data-lang-only="es" set:html={config.footer.right.es} />
+  </div>
+
+  <script type="application/json" data-flow-config set:html={JSON.stringify(config)} />
+</figure>
+
+<style>
+  :global(html.flow-diag-fs-lock),
+  :global(html.flow-diag-fs-lock body) {
+    overflow: hidden !important;
+  }
+
+  .flow-diag {
+    margin: 1.5rem 0 2rem;
+    --fd-bg: #0c1410;
+    --fd-card: #132019;
+    --fd-sub: #0f1914;
+    --fd-inset: #0c1410;
+    --fd-panel: rgba(13, 22, 17, 0.95);
+    --fd-border: #2c4635;
+    --fd-ink: #e6efe8;
+    --fd-muted: #93a89a;
+    --fd-shadow: rgba(0, 0, 0, 0.52);
+    --fd-grid: rgba(155, 188, 15, 0.08);
+    --fd-edge: #5c7566;
+    --fd-cyan: #38bdf8;
+    --fd-green: #58d68d;
+    --fd-purple: #a78bfa;
+    --fd-amber: #f5b041;
+    --fd-accent: #9bbc0f;
+    --fd-hazard-a: rgba(245, 176, 65, 0.55);
+    --fd-hazard-b: #161d19;
+  }
+
+  :global(html[data-theme='light']) .flow-diag:not([data-dmg='true']) {
+    --fd-bg: #edf3ea;
+    --fd-card: #ffffff;
+    --fd-sub: #f5f9f3;
+    --fd-inset: #edf3ea;
+    --fd-panel: rgba(255, 255, 255, 0.96);
+    --fd-border: #2d5c2b;
+    --fd-ink: #142218;
+    --fd-muted: #465d4d;
+    --fd-shadow: rgba(20, 50, 23, 0.16);
+    --fd-grid: rgba(20, 50, 23, 0.09);
+    --fd-edge: #6b8770;
+    --fd-cyan: #0369a1;
+    --fd-green: #15803d;
+    --fd-purple: #6d28d9;
+    --fd-amber: #b45309;
+    --fd-accent: #2a5f26;
+    --fd-hazard-a: rgba(180, 83, 9, 0.55);
+    --fd-hazard-b: #eef3ec;
+  }
+
+  .flow-diag[data-dmg='true'] {
+    --fd-bg: #9bbc0f;
+    --fd-card: #b7d43b;
+    --fd-sub: #9bbc0f;
+    --fd-inset: #8bac0f;
+    --fd-panel: rgba(155, 188, 15, 0.96);
+    --fd-border: #0f380f;
+    --fd-ink: #0f380f;
+    --fd-muted: #306230;
+    --fd-shadow: rgba(15, 56, 15, 0.35);
+    --fd-grid: rgba(15, 56, 15, 0.14);
+    --fd-edge: #306230;
+    --fd-cyan: #0f380f;
+    --fd-green: #0f380f;
+    --fd-purple: #0f380f;
+    --fd-amber: #0f380f;
+    --fd-accent: #0f380f;
+    --fd-hazard-a: #0f380f;
+    --fd-hazard-b: #8bac0f;
+  }
+
+  .flow-diag.is-fullscreen {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 9999 !important;
+    margin: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    border-width: 2px !important;
+    box-shadow: none !important;
+  }
+
+  .flow-diag.is-fullscreen .flow-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .flow-diag.is-fullscreen .flow-viewport {
+    height: 100% !important;
+    padding-bottom: 96px;
+  }
+
+  .flow-diag.is-fullscreen .flow-diag-foot {
+    display: none;
+  }
+
+  .flow-diag.is-fullscreen .flow-caption-bar {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 6;
+    max-width: 560px;
+    margin: 0 auto;
+    max-height: 42dvh;
+    overflow-y: auto;
+    border: 2px solid var(--fd-border);
+    box-shadow: 4px 4px 0 var(--fd-shadow);
+    background: var(--fd-panel);
+  }
+
+  .flow-diag-bar {
+    flex-wrap: wrap;
+    row-gap: 0.45rem;
+  }
+
+  .flow-diag-controls {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .flow-ctrl-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1;
+    min-height: 26px;
+    padding: 0.25rem 0.5rem;
+    background: #131e18;
+    color: #cfe0d4;
+    border: 1px solid #306230;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .flow-ctrl-btn:hover {
+    border-color: #9bbc0f;
+    color: #9bbc0f;
+  }
+
+  .flow-ctrl-btn[aria-pressed='true'] {
+    background: #9bbc0f;
+    color: #0f380f;
+    border-color: #9bbc0f;
+  }
+
+  .flow-zoom-group {
+    display: inline-flex;
+    align-items: stretch;
+  }
+
+  .flow-zoom-btn {
+    padding: 0.25rem 0.44rem;
+  }
+
+  .flow-zoom-btn + .flow-zoom-btn {
+    border-left: none;
+  }
+
+  .flow-zoom-reset {
+    padding: 0.25rem 0.48rem;
+  }
+
+  :global(html[data-theme='light']) .flow-ctrl-btn {
+    background: #102612;
+    color: #d6e6d1;
+    border-color: #4a7f45;
+  }
+
+  :global(html[data-theme='light']) .flow-ctrl-btn[aria-pressed='true'] {
+    background: #9bbc0f;
+    color: #0f380f;
+    border-color: #9bbc0f;
+  }
+
+  .flow-fs-exit {
+    display: none;
+  }
+  .flow-diag.is-fullscreen .flow-fs-enter {
+    display: none;
+  }
+  .flow-diag.is-fullscreen .flow-fs-exit {
+    display: block;
+  }
+
+  .flow-modebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    padding: 0.5rem 0.85rem;
+    background: #101914;
+    border-bottom: 1px solid var(--border);
+  }
+
+  :global(html[data-theme='light']) .flow-diag:not([data-dmg='true']) .flow-modebar {
+    background: #dde7d8;
+    border-bottom-color: #b8c9b4;
+  }
+
+  .flow-diag[data-dmg='true'] .flow-modebar {
+    background: #8bac0f;
+    border-bottom-color: #0f380f;
+  }
+
+  .flow-modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .flow-mode-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.28rem 0.55rem;
+    background: var(--fd-card);
+    color: var(--fd-ink);
+    border: 1px solid var(--fd-border);
+    box-shadow: 2px 2px 0 var(--fd-shadow);
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
+  }
+
+  .flow-mode-btn .px-icon {
+    width: 0.82rem;
+    height: 0.82rem;
+  }
+
+  .flow-mode-btn:hover {
+    border-color: var(--fd-accent);
+  }
+
+  .flow-mode-btn.is-active {
+    background: var(--fd-accent);
+    color: #0f240f;
+    border-color: #0f380f;
+    box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+  }
+
+  :global(html[data-theme='light']) .flow-diag:not([data-dmg='true']) .flow-mode-btn.is-active {
+    background: #18361a;
+    color: #b7dc38;
+    border-color: #18361a;
+  }
+
+  .flow-diag[data-dmg='true'] .flow-mode-btn.is-active {
+    background: #0f380f;
+    color: #9bbc0f;
+    border-color: #0f380f;
+  }
+
+  .flow-hud-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-weight: 600;
+    color: var(--fd-muted);
+    letter-spacing: 0.03em;
+  }
+
+  .flow-visor-icon {
+    color: var(--fd-accent);
+    flex-shrink: 0;
+  }
+
+  .flow-visor-glass {
+    fill: var(--fd-bg);
+  }
+
+  .flow-stage {
+    position: relative;
+    background: var(--fd-bg);
+    overflow: hidden;
+  }
+
+  .flow-diag[data-dmg='true'] .flow-stage::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(15, 56, 15, 0.08) 0px,
+      rgba(15, 56, 15, 0.08) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  }
+
+  .flow-viewport {
+    position: relative;
+    width: 100%;
+    height: 365px;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+  }
+
+  .flow-viewport:active {
+    cursor: grabbing;
+  }
+
+  .flow-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .flow-stage-hint {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    pointer-events: none;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    line-height: 1.2;
+    padding: 0.24rem 0.5rem;
+    background: var(--fd-panel);
+    color: var(--fd-muted);
+    border: 1px solid var(--fd-border);
+    z-index: 2;
+  }
+
+  .flow-hint-mobile {
+    display: none;
+  }
+
+  .flow-viewport.has-inspector .flow-stage-hint {
+    opacity: 0.55;
+  }
+
+  .flow-caption-mode[hidden],
+  .flow-inspector[hidden] {
+    display: none !important;
+  }
+
+  /* Module Inspector inside caption/overlay strip */
+  .flow-inspector {
+    color: var(--fd-ink);
+  }
+
+  .flow-insp-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.32rem;
+  }
+
+  .flow-insp-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.5rem;
+    min-width: 0;
+  }
+
+  .flow-insp-tag {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-weight: 700;
+    color: var(--fd-accent);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .flow-insp-title {
+    font-size: 0.9rem;
+    line-height: 1.25;
+    color: var(--fd-ink);
+  }
+
+  .flow-insp-status {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-weight: 700;
+  }
+
+  .flow-insp-close {
+    appearance: none;
+    background: transparent;
+    border: 1px solid var(--fd-border);
+    color: var(--fd-ink);
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    line-height: 1;
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .flow-insp-desc {
+    margin: 0 0 0.42rem !important;
+    font-size: 0.8rem !important;
+    line-height: 1.45 !important;
+    color: var(--fd-ink) !important;
+  }
+
+  .flow-insp-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
+  .flow-insp-chips :global(.flow-chip) {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    padding: 0.12rem 0.4rem;
+    background: var(--fd-card);
+    color: var(--fd-ink);
+    border: 1px solid var(--fd-border);
+  }
+
+  /* SVG Schematic Tokens */
+  .svg-iso-grid {
+    stroke: var(--fd-grid);
+  }
+
+  .svg-hazard-a { fill: var(--fd-hazard-a); }
+  .svg-hazard-b { fill: var(--fd-hazard-b); }
+
+  .svg-arr-muted { fill: var(--fd-edge); }
+  .svg-arr-cyan { fill: var(--fd-cyan); }
+  .svg-arr-green { fill: var(--fd-green); }
+  .svg-arr-purple { fill: var(--fd-purple); }
+  .svg-arr-amber { fill: var(--fd-amber); }
+
+  .svg-c-cyan { --nc: var(--fd-cyan); }
+  .svg-c-green { --nc: var(--fd-green); }
+  .svg-c-purple { --nc: var(--fd-purple); }
+  .svg-c-amber { --nc: var(--fd-amber); }
+
+  .svg-zone-box {
+    fill: rgba(155, 188, 15, 0.03);
+    stroke: var(--nc);
+    stroke-width: 1.4;
+    stroke-dasharray: 6 4;
+    opacity: 0.65;
+  }
+
+  .svg-zone-airlock .svg-zone-box {
+    fill: rgba(245, 176, 65, 0.06);
+    stroke-dasharray: none;
+    opacity: 0.85;
+  }
+
+  .svg-zone-label {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    fill: var(--nc);
+  }
+
+  .svg-node {
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+    outline: none;
+  }
+
+  .svg-node.is-dimmed {
+    opacity: 0.24;
+  }
+
+  .svg-shadow {
+    fill: var(--fd-shadow);
+  }
+
+  .svg-card-bg {
+    fill: var(--fd-card);
+    stroke: var(--fd-border);
+    stroke-width: 1.5;
+    transition: stroke 0.15s ease, stroke-width 0.15s ease;
+  }
+
+  .svg-node-subcard .svg-card-bg {
+    fill: var(--fd-sub);
+  }
+
+  .svg-node:hover .svg-card-bg,
+  .svg-node:focus-visible .svg-card-bg,
+  .svg-node.is-selected .svg-card-bg {
+    stroke: var(--nc);
+    stroke-width: 2.2;
+  }
+
+  .svg-card-rail { fill: var(--nc); }
+
+  .svg-led {
+    fill: var(--nc);
+    animation: fd-blink 2.2s steps(2, end) infinite;
+  }
+
+  @keyframes fd-blink {
+    0%, 70% { opacity: 1; }
+    71%, 100% { opacity: 0.28; }
+  }
+
+  .svg-node-tag {
+    font-family: var(--font-mono);
+    font-size: 8.8px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    fill: var(--nc);
+  }
+
+  .svg-node-title {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 700;
+    fill: var(--fd-ink);
+  }
+
+  .svg-sub-title {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    fill: var(--fd-ink);
+  }
+
+  .svg-node-sub {
+    font-family: var(--font-mono);
+    font-size: 8.8px;
+    fill: var(--fd-muted);
+  }
+
+  .svg-sub-inset {
+    fill: var(--fd-inset);
+    stroke: var(--fd-border);
+    stroke-width: 1;
+  }
+
+  .svg-slot-title {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    fill: var(--fd-ink);
+  }
+
+  .svg-slot-sub {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    fill: var(--fd-muted);
+  }
+
+  .svg-edge-group { transition: opacity 0.2s ease; }
+  .svg-edge-group.is-dimmed { opacity: 0.16; }
+
+  .svg-edge {
+    stroke: var(--fd-edge);
+    stroke-width: 1.7;
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+    transition: stroke 0.2s ease, stroke-width 0.2s ease;
+  }
+
+  .svg-edge.is-dashed { stroke-dasharray: 5 4; }
+
+  .svg-edge-group.is-active .svg-edge {
+    stroke: var(--nc);
+    stroke-width: 2.3;
+  }
+
+  /* Compact Mode Caption Strip */
+  .flow-caption-bar {
+    padding: 0.65rem 0.9rem;
+    background: #101914;
+    border-top: 1px solid var(--border);
+  }
+
+  :global(html[data-theme='light']) .flow-diag:not([data-dmg='true']) .flow-caption-bar {
+    background: #e4ede0;
+    border-top-color: #b8c9b4;
+  }
+
+  .flow-diag[data-dmg='true'] .flow-caption-bar {
+    background: #8bac0f;
+    border-top-color: #0f380f;
+  }
+
+  .flow-caption-mode {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+
+  .flow-caption-pill {
+    font-family: var(--font-pixel);
+    font-size: 0.46rem;
+    padding: 0.2rem 0.42rem;
+    background: var(--fd-accent);
+    color: #0f240f;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+
+  :global(html[data-theme='light']) .flow-diag:not([data-dmg='true']) .flow-caption-pill {
+    background: #18361a;
+    color: #b7dc38;
+  }
+
+  .flow-diag[data-dmg='true'] .flow-caption-pill {
+    background: #0f380f;
+    color: #9bbc0f;
+  }
+
+  .flow-caption-text {
+    margin: 0 !important;
+    font-size: 0.82rem !important;
+    line-height: 1.48 !important;
+    color: var(--fd-ink) !important;
+    flex: 1 1 240px;
+  }
+
+  /* Mobile Polish (matches LabDiorama ergonomics) */
+  @media (max-width: 680px) {
+    .flow-diag-bar {
+      padding: 0.5rem 0.65rem;
+    }
+
+    .flow-diag-controls {
+      width: 100%;
+      justify-content: flex-start;
+      gap: 0.24rem;
+    }
+
+    .flow-zoom-group {
+      margin-left: auto;
+    }
+
+    .flow-ctrl-btn {
+      font-size: 0.62rem;
+      min-height: 28px;
+      padding: 0.22rem 0.36rem;
+    }
+
+    .flow-fs-label {
+      display: none;
+    }
+
+    .flow-diag.is-fullscreen .flow-fs-label {
+      display: inline;
+    }
+
+    .flow-hud-badge {
+      display: none;
+    }
+
+    .flow-modebar {
+      padding: 0.42rem 0.55rem;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .flow-modebar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .flow-modes {
+      flex-wrap: nowrap;
+      gap: 0.35rem;
+    }
+
+    .flow-mode-btn {
+      font-size: 0.68rem;
+      padding: 0.26rem 0.5rem;
+    }
+
+    .flow-viewport {
+      height: 245px;
+    }
+
+    .flow-stage-hint {
+      left: 8px;
+      right: 8px;
+      bottom: 6px;
+      text-align: center;
+      font-size: 0.62rem;
+    }
+
+    .flow-hint-desktop {
+      display: none !important;
+    }
+
+    .flow-hint-mobile {
+      display: inline;
+    }
+
+    .flow-diag.is-fullscreen .flow-stage-hint {
+      display: none;
+    }
+
+    .flow-caption-bar {
+      padding: 0.55rem 0.65rem;
+    }
+
+    .flow-caption-text {
+      font-size: 0.78rem !important;
+      line-height: 1.44 !important;
+    }
+
+    .flow-diag.is-fullscreen .flow-caption-bar {
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      max-height: 38dvh;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .svg-led {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  import type { FlowDiagramConfig, FlowColor } from '../data/flow-diagrams';
+
+  const mounted = new WeakSet<HTMLElement>();
+  const cleanups = new Set<() => void>();
+
+  function getLang(): 'en' | 'es' {
+    return document.documentElement.dataset.lang === 'es' ? 'es' : 'en';
+  }
+
+  function initFlowDiagram(root: HTMLElement): () => void {
+    const configEl = root.querySelector<HTMLScriptElement>('[data-flow-config]');
+    if (!configEl?.textContent) return () => {};
+    const cfg = JSON.parse(configEl.textContent) as FlowDiagramConfig;
+
+    const ac = new AbortController();
+    const { signal } = ac;
+
+    const viewport = root.querySelector<HTMLElement>('[data-flow-viewport]');
+    const svg = root.querySelector<SVGSVGElement>('[data-flow-svg]');
+    const camera = root.querySelector<SVGGElement>('[data-flow-camera]');
+    const modeBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-flow-mode]'));
+    const dmgBtn = root.querySelector<HTMLButtonElement>('[data-flow-dmg]');
+    const fsBtn = root.querySelector<HTMLButtonElement>('[data-flow-fullscreen]');
+    const zoomInBtn = root.querySelector<HTMLButtonElement>('[data-flow-zoom-in]');
+    const zoomOutBtn = root.querySelector<HTMLButtonElement>('[data-flow-zoom-out]');
+    const resetBtn = root.querySelector<HTMLButtonElement>('[data-flow-reset]');
+
+    const nodeEls = new Map<string, SVGGElement>();
+    root.querySelectorAll<SVGGElement>('[data-flow-node]').forEach((el) => {
+      const id = el.getAttribute('data-flow-node');
+      if (id) nodeEls.set(id, el);
+    });
+    const edgeEls = new Map<string, SVGGElement>();
+    root.querySelectorAll<SVGGElement>('[data-flow-edge]').forEach((el) => {
+      const id = el.getAttribute('data-flow-edge');
+      if (id) edgeEls.set(id, el);
+    });
+
+    const packetsLayer = root.querySelector<SVGGElement>('[data-flow-packets]');
+    const modeCaptionBox = root.querySelector<HTMLElement>('[data-flow-mode-caption]');
+    const captionPill = root.querySelector<HTMLElement>('[data-flow-caption-pill]');
+    const captionText = root.querySelector<HTMLElement>('[data-flow-caption-text]');
+    const inspector = root.querySelector<HTMLElement>('[data-flow-inspector]');
+    const inspTag = root.querySelector<HTMLElement>('[data-flow-insp-tag]');
+    const inspTitle = root.querySelector<HTMLElement>('[data-flow-insp-title]');
+    const inspStatus = root.querySelector<HTMLElement>('[data-flow-insp-status]');
+    const inspDesc = root.querySelector<HTMLElement>('[data-flow-insp-desc]');
+    const inspChips = root.querySelector<HTMLElement>('[data-flow-insp-chips]');
+    const inspClose = root.querySelector<HTMLButtonElement>('[data-flow-insp-close]');
+
+    const nodeById = new Map(cfg.nodes.map((n) => [n.id, n]));
+    const modeById = new Map(cfg.modes.map((m) => [m.id, m]));
+
+    // Precompute orthogonal polyline lengths for smooth packet animation
+    interface Seg {
+      ax: number;
+      ay: number;
+      bx: number;
+      by: number;
+      len: number;
+    }
+    const edgeGeom = new Map<string, { segs: Seg[]; total: number; color: FlowColor }>();
+    cfg.edges.forEach((e) => {
+      const segs: Seg[] = [];
+      let total = 0;
+      for (let i = 0; i < e.points.length - 1; i++) {
+        const [ax, ay] = e.points[i];
+        const [bx, by] = e.points[i + 1];
+        const len = Math.hypot(bx - ax, by - ay);
+        segs.push({ ax, ay, bx, by, len });
+        total += len;
+      }
+      edgeGeom.set(e.id, { segs, total, color: e.color });
+    });
+
+    // Interactive SVG camera (pan + zoom + 2-finger pinch)
+    const VB_W = cfg.viewBox.w;
+    const VB_H = cfg.viewBox.h;
+    const cam = {
+      zoom: 1,
+      targetZoom: 1,
+      panX: 0,
+      panY: 0,
+      dragging: false,
+      dragMoved: false,
+      startX: 0,
+      startY: 0,
+      panStartX: 0,
+      panStartY: 0,
+      pointers: new Map<number, { x: number; y: number }>(),
+      pinchDist: 0,
+      pinchZoom: 1,
+    };
+
+    let activeModeId = cfg.modes[0]?.id ?? '';
+    let selectedNodeId: string | null = null;
+    let dmg = false;
+    let fullscreen = false;
+    let destroyed = false;
+    let rafId = 0;
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    function clampZoom(z: number) {
+      return Math.max(0.85, Math.min(3.5, z));
+    }
+
+    function resetCamera(instant = false) {
+      cam.targetZoom = 1;
+      if (instant) cam.zoom = 1;
+      cam.panX = 0;
+      cam.panY = 0;
+      applyCameraTransform();
+    }
+
+    function clampPan() {
+      const maxX = Math.max(120, (VB_W * (cam.zoom - 0.65)) * 0.55);
+      const maxY = Math.max(80, (VB_H * (cam.zoom - 0.65)) * 0.55);
+      cam.panX = Math.max(-maxX, Math.min(maxX, cam.panX));
+      cam.panY = Math.max(-maxY, Math.min(maxY, cam.panY));
+    }
+
+    function applyCameraTransform() {
+      if (!camera) return;
+      clampPan();
+      const cx = VB_W / 2;
+      const cy = VB_H / 2;
+      camera.setAttribute(
+        'transform',
+        `translate(${(cx + cam.panX).toFixed(2)} ${(cy + cam.panY).toFixed(2)}) scale(${cam.zoom.toFixed(3)}) translate(${-cx} ${-cy})`
+      );
+    }
+
+    function clientDeltaToSvg(dx: number, dy: number) {
+      if (!svg) return { x: dx, y: dy };
+      const rect = svg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return { x: dx, y: dy };
+      // preserveAspectRatio="xMidYMid meet" uniform scale
+      const scale = Math.min(rect.width / VB_W, rect.height / VB_H);
+      return { x: dx / scale, y: dy / scale };
+    }
+
+    interface Packet {
+      edgeId: string;
+      offset: number;
+      el: SVGRectElement;
+    }
+    let activePackets: Packet[] = [];
+
+    function syncSvgTextLang() {
+      const lang = getLang();
+      root.querySelectorAll<SVGTextElement>('[data-i18n-en]').forEach((el) => {
+        const val = lang === 'es' ? el.getAttribute('data-i18n-es') : el.getAttribute('data-i18n-en');
+        if (val !== null) el.textContent = val;
+      });
+    }
+
+    function rebuildPackets(edgeIds: string[]) {
+      if (!packetsLayer) return;
+      packetsLayer.innerHTML = '';
+      activePackets = [];
+      if (reduceMotion) return;
+
+      const ns = 'http://www.w3.org/2000/svg';
+      edgeIds.forEach((edgeId) => {
+        const g = edgeGeom.get(edgeId);
+        if (!g || g.total < 4) return;
+        const count = g.total > 180 ? 2 : 1;
+        for (let k = 0; k < count; k++) {
+          const rect = document.createElementNS(ns, 'rect');
+          rect.setAttribute('width', '6');
+          rect.setAttribute('height', '6');
+          rect.setAttribute('fill', `var(--fd-${g.color})`);
+          rect.setAttribute('stroke', 'var(--fd-bg)');
+          rect.setAttribute('stroke-width', '1');
+          packetsLayer.appendChild(rect);
+          activePackets.push({ edgeId, offset: k / count, el: rect });
+        }
+      });
+    }
+
+    function renderModeCaption() {
+      const lang = getLang();
+      const mode = modeById.get(activeModeId);
+      if (mode && captionPill) captionPill.textContent = mode.label[lang];
+      if (mode && captionText) captionText.textContent = mode.caption[lang];
+    }
+
+    function renderInspector() {
+      const lang = getLang();
+      if (selectedNodeId && nodeById.has(selectedNodeId)) {
+        const n = nodeById.get(selectedNodeId)!;
+        if (modeCaptionBox) modeCaptionBox.hidden = true;
+        if (inspector) inspector.hidden = false;
+        viewport?.classList.add('has-inspector');
+        if (inspTag) inspTag.textContent = n.tag[lang];
+        if (inspTitle) inspTitle.textContent = n.title[lang];
+        if (inspStatus) {
+          inspStatus.textContent = n.details.status[lang];
+          inspStatus.style.color = `var(--fd-${n.color})`;
+        }
+        if (inspDesc) inspDesc.textContent = n.details.desc[lang];
+        if (inspChips) {
+          inspChips.innerHTML = '';
+          n.details.chips.forEach((c) => {
+            const span = document.createElement('span');
+            span.className = 'flow-chip';
+            span.textContent = c;
+            inspChips.appendChild(span);
+          });
+        }
+      } else {
+        if (inspector) inspector.hidden = true;
+        if (modeCaptionBox) modeCaptionBox.hidden = false;
+        viewport?.classList.remove('has-inspector');
+      }
+    }
+
+    function selectNode(nodeId: string | null) {
+      selectedNodeId = selectedNodeId === nodeId ? null : nodeId;
+      nodeEls.forEach((el, id) => {
+        el.classList.toggle('is-selected', id === selectedNodeId);
+      });
+      renderInspector();
+    }
+
+    function applyMode(modeId: string) {
+      const mode = modeById.get(modeId);
+      if (!mode) return;
+      activeModeId = modeId;
+      selectedNodeId = null;
+
+      modeBtns.forEach((btn) => {
+        const on = btn.dataset.flowMode === modeId;
+        btn.classList.toggle('is-active', on);
+        btn.setAttribute('aria-selected', String(on));
+      });
+
+      const activeNodeSet = new Set(mode.nodes);
+      nodeEls.forEach((el, id) => {
+        el.classList.toggle('is-dimmed', !activeNodeSet.has(id));
+        el.classList.remove('is-selected');
+      });
+
+      const activeEdgeSet = new Set(mode.edges);
+      const animateEdgeSet = new Set(mode.animate);
+      edgeEls.forEach((el, id) => {
+        const on = activeEdgeSet.has(id);
+        const anim = animateEdgeSet.has(id);
+        el.classList.toggle('is-dimmed', !on);
+        el.classList.toggle('is-active', anim);
+        const path = el.querySelector<SVGPathElement>('path');
+        if (path) {
+          path.setAttribute(
+            'marker-end',
+            anim ? path.dataset.markerActive || '' : path.dataset.markerDefault || ''
+          );
+        }
+      });
+
+      rebuildPackets(mode.animate);
+      renderModeCaption();
+      renderInspector();
+    }
+
+    function setFullscreen(next: boolean) {
+      fullscreen = next;
+      root.classList.toggle('is-fullscreen', fullscreen);
+      document.documentElement.classList.toggle('flow-diag-fs-lock', fullscreen);
+      fsBtn?.setAttribute('aria-pressed', String(fullscreen));
+      root.querySelectorAll<HTMLElement>('[data-fs-enter]').forEach((el) => {
+        el.hidden = fullscreen;
+      });
+      root.querySelectorAll<HTMLElement>('[data-fs-exit]').forEach((el) => {
+        el.hidden = !fullscreen;
+      });
+      // Re-fit zoom cleanly when entering/leaving fullscreen
+      requestAnimationFrame(() => resetCamera(true));
+    }
+
+    // Pan + Pinch-Zoom + Tap detection on viewport
+    if (viewport) {
+      viewport.addEventListener(
+        'pointerdown',
+        (e) => {
+          const target = e.target as Element | null;
+          if (target?.closest('[data-flow-inspector]')) return;
+          cam.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          try { viewport.setPointerCapture(e.pointerId); } catch {}
+          if (cam.pointers.size === 2) {
+            const pts = Array.from(cam.pointers.values());
+            cam.pinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+            cam.pinchZoom = cam.targetZoom;
+            cam.dragging = false;
+            cam.dragMoved = true;
+            return;
+          }
+          cam.dragging = true;
+          cam.dragMoved = false;
+          cam.startX = e.clientX;
+          cam.startY = e.clientY;
+          cam.panStartX = cam.panX;
+          cam.panStartY = cam.panY;
+        },
+        { signal }
+      );
+
+      viewport.addEventListener(
+        'pointermove',
+        (e) => {
+          if (cam.pointers.has(e.pointerId)) {
+            cam.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          }
+          if (cam.pointers.size === 2) {
+            const pts = Array.from(cam.pointers.values());
+            const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+            if (cam.pinchDist > 0) {
+              cam.targetZoom = clampZoom(cam.pinchZoom * (dist / cam.pinchDist));
+              cam.zoom = cam.targetZoom;
+              applyCameraTransform();
+            }
+            return;
+          }
+          if (!cam.dragging) return;
+          const dxPx = e.clientX - cam.startX;
+          const dyPx = e.clientY - cam.startY;
+          if (Math.hypot(dxPx, dyPx) > 6) cam.dragMoved = true;
+          if (cam.dragMoved) {
+            const d = clientDeltaToSvg(dxPx, dyPx);
+            cam.panX = cam.panStartX + d.x;
+            cam.panY = cam.panStartY + d.y;
+            applyCameraTransform();
+          }
+        },
+        { signal }
+      );
+
+      const finishPtr = (e: PointerEvent) => {
+        cam.pointers.delete(e.pointerId);
+        if (cam.pointers.size === 1) {
+          const rem = Array.from(cam.pointers.values())[0];
+          cam.dragging = true;
+          cam.dragMoved = true;
+          cam.startX = rem.x;
+          cam.startY = rem.y;
+          cam.panStartX = cam.panX;
+          cam.panStartY = cam.panY;
+          return;
+        }
+        if (!cam.dragging) return;
+        cam.dragging = false;
+        if (!cam.dragMoved) {
+          const el = document.elementFromPoint(e.clientX, e.clientY);
+          const nodeEl = el?.closest<SVGGElement>('[data-flow-node]');
+          if (nodeEl) {
+            const id = nodeEl.getAttribute('data-flow-node');
+            if (id) selectNode(id);
+          } else if (selectedNodeId && !el?.closest('[data-flow-inspector]')) {
+            selectNode(null);
+          }
+        }
+      };
+
+      viewport.addEventListener('pointerup', finishPtr, { signal });
+      viewport.addEventListener(
+        'pointercancel',
+        (e) => {
+          cam.pointers.delete(e.pointerId);
+          cam.dragging = false;
+        },
+        { signal }
+      );
+
+      viewport.addEventListener(
+        'wheel',
+        (e) => {
+          const target = e.target as Element | null;
+          if (target?.closest('[data-flow-inspector]')) return;
+          e.preventDefault();
+          const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+          cam.targetZoom = clampZoom(cam.targetZoom * factor);
+        },
+        { passive: false, signal }
+      );
+    }
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener(
+        'click',
+        () => {
+          const m = btn.dataset.flowMode;
+          if (m) applyMode(m);
+        },
+        { signal }
+      );
+    });
+
+    nodeEls.forEach((el, id) => {
+      el.addEventListener(
+        'keydown',
+        (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectNode(id);
+          }
+        },
+        { signal }
+      );
+    });
+
+    zoomInBtn?.addEventListener('click', () => {
+      cam.targetZoom = clampZoom(cam.targetZoom * 1.22);
+    }, { signal });
+    zoomOutBtn?.addEventListener('click', () => {
+      cam.targetZoom = clampZoom(cam.targetZoom / 1.22);
+    }, { signal });
+    resetBtn?.addEventListener('click', () => {
+      cam.targetZoom = 1;
+      cam.panX = 0;
+      cam.panY = 0;
+      selectNode(null);
+    }, { signal });
+
+    inspClose?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      selectNode(null);
+    }, { signal });
+
+    dmgBtn?.addEventListener(
+      'click',
+      () => {
+        dmg = !dmg;
+        root.dataset.dmg = String(dmg);
+        dmgBtn.setAttribute('aria-pressed', String(dmg));
+      },
+      { signal }
+    );
+
+    fsBtn?.addEventListener('click', () => setFullscreen(!fullscreen), { signal });
+
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'Escape') {
+          if (selectedNodeId) selectNode(null);
+          else if (fullscreen) setFullscreen(false);
+        }
+      },
+      { signal }
+    );
+
+    const attrObserver = new MutationObserver((mutations) => {
+      let langChanged = false;
+      let themeChanged = false;
+      for (const m of mutations) {
+        if (m.attributeName === 'data-lang') langChanged = true;
+        if (m.attributeName === 'data-theme') themeChanged = true;
+      }
+      if (langChanged) {
+        syncSvgTextLang();
+        renderModeCaption();
+        renderInspector();
+      }
+      if (themeChanged && dmg) {
+        dmg = false;
+        root.dataset.dmg = 'false';
+        dmgBtn?.setAttribute('aria-pressed', 'false');
+      }
+    });
+    attrObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-lang', 'data-theme'],
+    });
+
+    let t = 0;
+    function tick() {
+      if (destroyed) return;
+      if (!document.hidden) {
+        if (Math.abs(cam.targetZoom - cam.zoom) > 0.002) {
+          cam.zoom += (cam.targetZoom - cam.zoom) * 0.18;
+          applyCameraTransform();
+        }
+        if (activePackets.length) {
+          t += 0.0085;
+          for (const pkt of activePackets) {
+            const g = edgeGeom.get(pkt.edgeId);
+            if (!g || g.total < 1) continue;
+            const dist = ((t + pkt.offset) % 1) * g.total;
+            let acc = 0;
+            for (const s of g.segs) {
+              if (dist <= acc + s.len) {
+                const f = s.len ? (dist - acc) / s.len : 0;
+                const px = s.ax + (s.bx - s.ax) * f;
+                const py = s.ay + (s.by - s.ay) * f;
+                pkt.el.setAttribute('x', String(Math.round(px - 3)));
+                pkt.el.setAttribute('y', String(Math.round(py - 3)));
+                break;
+              }
+              acc += s.len;
+            }
+          }
+        }
+      }
+      rafId = window.requestAnimationFrame(tick);
+    }
+
+    syncSvgTextLang();
+    applyMode(activeModeId);
+    resetCamera(true);
+    rafId = window.requestAnimationFrame(tick);
+
+    return () => {
+      destroyed = true;
+      mounted.delete(root);
+      if (fullscreen) setFullscreen(false);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      attrObserver.disconnect();
+      ac.abort();
+    };
+  }
+
+  function mountAll() {
+    document.querySelectorAll<HTMLElement>('[data-flow-diagram]').forEach((el) => {
+      if (mounted.has(el)) return;
+      mounted.add(el);
+      cleanups.add(initFlowDiagram(el));
+    });
+  }
+
+  function unmountAll() {
+    cleanups.forEach((fn) => fn());
+    cleanups.clear();
+  }
+
+  const win = window as Window & { __gianvFlowDiagramHooks?: boolean };
+  if (!win.__gianvFlowDiagramHooks) {
+    win.__gianvFlowDiagramHooks = true;
+    document.addEventListener('astro:before-swap', unmountAll);
+    document.addEventListener('astro:page-load', mountAll);
+  }
+
+  mountAll();
+</script>

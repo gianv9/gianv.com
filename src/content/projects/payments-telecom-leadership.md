@@ -30,7 +30,7 @@ architecture:
 world:
   theme: career
   label: CAREER HQ
-order: 5
+order: 6
 ---
 
 <div data-lang-only="en">

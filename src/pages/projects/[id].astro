@@ -3,6 +3,8 @@ import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CartridgeWindow from '../../components/CartridgeWindow.astro';
 import LabDiorama from '../../components/LabDiorama.astro';
+import InteractiveFlowDiagram from '../../components/InteractiveFlowDiagram.astro';
+import { FINANCE_PIPELINE_DIAGRAM } from '../../data/flow-diagrams';
 
 export async function getStaticPaths() {
   const projects = await getCollection('projects');
@@ -90,6 +92,7 @@ const crumbs = [
         </div>
 
         {entry.id === 'lab-infra-iac' && <LabDiorama />}
+        {entry.id === 'finance-pipeline' && <InteractiveFlowDiagram config={FINANCE_PIPELINE_DIAGRAM} />}
 
         <h2>
           <span data-lang-only="en">Impact &amp; Delivery</span>

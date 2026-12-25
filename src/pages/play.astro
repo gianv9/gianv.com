@@ -637,10 +637,10 @@ const worldData = {
         :global(.quick-pill) {
           font-size: 0.7rem;
           padding: 0.28rem 0.55rem;
-          background: rgba(14, 22, 17, 0.72);
-          backdrop-filter: blur(4px);
-          border-color: rgba(155, 188, 15, 0.45);
-          color: #e6efe8;
+          background: rgba(14, 22, 17, 0.42);
+          backdrop-filter: blur(3px);
+          border-color: rgba(155, 188, 15, 0.34);
+          color: rgba(230, 239, 232, 0.88);
         }
 
         .prompt-pill {
@@ -674,10 +674,10 @@ const worldData = {
         }
 
         .dpad button {
-          background: rgba(15, 24, 18, 0.48);
-          backdrop-filter: blur(3px);
-          color: rgba(230, 239, 232, 0.9);
-          border: 2px solid rgba(155, 188, 15, 0.42);
+          background: rgba(15, 24, 18, 0.22);
+          backdrop-filter: blur(2px);
+          color: rgba(230, 239, 232, 0.68);
+          border: 2px solid rgba(155, 188, 15, 0.26);
           font-size: 0.95rem;
           border-radius: 8px;
           touch-action: none;
@@ -687,8 +687,9 @@ const worldData = {
         }
 
         .dpad button:active {
-          background: rgba(48, 98, 48, 0.85);
+          background: rgba(48, 98, 48, 0.68);
           border-color: #9bbc0f;
+          color: #ffffff;
         }
 
         .ab-group {
@@ -704,10 +705,10 @@ const worldData = {
           width: 54px;
           height: 54px;
           border-radius: 50%;
-          border: 2px solid rgba(255, 255, 255, 0.35);
-          background: rgba(139, 34, 82, 0.58);
-          backdrop-filter: blur(3px);
-          color: rgba(255, 255, 255, 0.95);
+          border: 2px solid rgba(255, 255, 255, 0.22);
+          background: rgba(139, 34, 82, 0.26);
+          backdrop-filter: blur(2px);
+          color: rgba(255, 255, 255, 0.76);
           font-family: var(--font-pixel);
           font-size: 0.68rem;
           touch-action: none;
@@ -718,10 +719,10 @@ const worldData = {
         }
 
         .ab-btn.ready {
-          background: rgba(155, 188, 15, 0.85);
+          background: rgba(155, 188, 15, 0.56);
           color: #0f380f;
-          border-color: #0f380f;
-          box-shadow: 0 0 14px rgba(155, 188, 15, 0.65);
+          border-color: rgba(15, 56, 15, 0.75);
+          box-shadow: 0 0 12px rgba(155, 188, 15, 0.42);
         }
 
         .ab-btn:active {
@@ -754,7 +755,7 @@ const worldData = {
           <span data-lang-only="es">← PUEBLO</span>
         </button>
         <span id="locationBadge" class="loc-badge">GIANV TOWN</span>
-        <span id="badgesPill" class="loc-badge" style="opacity: 0.85;">★ 0/5</span>
+        <span id="badgesPill" class="loc-badge" style="opacity: 0.85;">★ 0/{projects.length}</span>
       </div>
       <div class="hud-right">
         <button id="langBtn" class="hud-btn" type="button">
@@ -915,6 +916,14 @@ const worldData = {
           accent: '#0f380f',
           labelBg: '#0f380f',
           labelFg: '#9bbc0f',
+          spaceBg: '#0f380f',
+          hullDark: '#0f380f',
+          hullMid: '#306230',
+          hullFloor1: '#9bbc0f',
+          hullFloor2: '#8bac0f',
+          airlockFloor: '#8bac0f',
+          cyan: '#0f380f',
+          danger: '#0f380f',
         },
         gbc: {
           name: 'COLOR',
@@ -946,6 +955,14 @@ const worldData = {
           accent: '#d94141',
           labelBg: '#16202a',
           labelFg: '#f5efe0',
+          spaceBg: '#090f18',
+          hullDark: '#182433',
+          hullMid: '#2a3d52',
+          hullFloor1: '#223142',
+          hullFloor2: '#1c2938',
+          airlockFloor: '#2a3540',
+          cyan: '#38bdf8',
+          danger: '#ef4444',
         },
       };
 
@@ -954,7 +971,7 @@ const worldData = {
 
       interface POI {
         id: string;
-        kind: 'house' | 'notes' | 'welcome' | 'station' | 'exit' | 'stairs';
+        kind: 'house' | 'notes' | 'welcome' | 'station' | 'exit' | 'stairs' | 'airlock';
         title: { en: string; es: string };
         label: string;
         tx: number;
@@ -971,6 +988,16 @@ const worldData = {
       let activeProject: any = null;
       let returnPos = { tx: 9, ty: 6 };
       let transitioning = false;
+      let roomCols = COLS;
+      let roomRows = ROWS;
+
+      // Space-station Airlock state (Personal Finance Pipeline)
+      let airlockOpen = false; // false: outer hatch OPEN, inner door SEALED; true: outer SEALED, inner OPEN
+      let airlockCycling = false;
+      let airlockAnim = 0;
+      let airlockTargetOpen = false;
+      let airlockBanner: { text: string; ttl: number } | null = null;
+      let afterAirlockPoi: POI | null = null;
 
       const townMap: number[][] = Array.from({ length: ROWS }, (_, r) =>
         Array.from({ length: COLS }, (_, c) =>
@@ -979,17 +1006,18 @@ const worldData = {
       );
       for (let c = 2; c <= 15; c++) townMap[6][c] = 1;
       for (let r = 3; r <= 9; r++) townMap[r][9] = 1;
-      for (let r = 8; r <= 10; r++) for (let c = 14; c <= 16; c++) townMap[r][c] = 3;
-      for (const [r, c] of [[1, 1], [1, 16], [10, 1], [2, 16], [9, 2], [10, 2]]) townMap[r][c] = 2;
-      for (const [r, c] of [[5, 2], [7, 3], [7, 7], [5, 15], [7, 14], [9, 7]]) townMap[r][c] = 4;
+      for (let r = 8; r <= 10; r++) for (let c = 15; c <= 16; c++) townMap[r][c] = 3;
+      for (const [r, c] of [[1, 1], [1, 16], [10, 1], [2, 16], [3, 16]]) townMap[r][c] = 2;
+      for (const [r, c] of [[5, 2], [7, 2], [5, 15], [7, 14], [9, 14], [4, 15]]) townMap[r][c] = 4;
 
       const townPOIs: POI[] = [];
       const houseSlots = [
         { tx: 2, ty: 2, w: 3, h: 3, doorX: 3, doorY: 5 },
         { tx: 6, ty: 2, w: 3, h: 3, doorX: 7, doorY: 5 },
         { tx: 11, ty: 2, w: 3, h: 3, doorX: 12, doorY: 5 },
-        { tx: 4, ty: 8, w: 3, h: 3, doorX: 5, doorY: 7 },
-        { tx: 10, ty: 8, w: 3, h: 3, doorX: 11, doorY: 7 },
+        { tx: 2, ty: 8, w: 3, h: 3, doorX: 3, doorY: 7 },
+        { tx: 6, ty: 8, w: 3, h: 3, doorX: 7, doorY: 7 },
+        { tx: 11, ty: 8, w: 3, h: 3, doorX: 12, doorY: 7 },
       ];
 
       (data.projects || []).slice(0, houseSlots.length).forEach((proj: any, idx: number) => {
@@ -1008,13 +1036,13 @@ const worldData = {
         });
       });
 
-      townMap[8][8] = 6;
+      townMap[8][10] = 6;
       townPOIs.push({
         id: 'notes-board',
         kind: 'notes',
         title: { en: 'QUEST LOG / NOTES', es: 'BITÁCORA / NOTAS' },
         label: 'NOTES',
-        tx: 8, ty: 8, w: 1, h: 1, doorX: 9, doorY: 8,
+        tx: 10, ty: 8, w: 1, h: 1, doorX: 9, doorY: 8,
         payload: data.notes || [],
       });
 
@@ -1054,9 +1082,143 @@ const worldData = {
           en: "The hardest problems weren't technical — they were organizational and human. Willingness to learn, great teammates, mentoring, and doing things with care mattered more than any title.",
           es: "Los retos más difíciles no fueron técnicos, sino organizacionales y humanos. Las ganas de resolver, el apoyo del equipo, la mentoría y buscar hacer las cosas bien pesaron más que cualquier título.",
         },
+        airlock: {
+          en: "Finally bank emails are good for something other than giving me anxiety and filling my inbox — I turned an annoyance into the fuel for my system. Still an active experiment, so let's see how it holds up over daily use!",
+          es: "Por fin los correos bancarios sirven de algo más que para darme ansiedad y llenarme la bandeja — convertí una molestia en la gasolina de mi sistema. Sigue siendo un experimento vivo, ¡así que a ver cómo evoluciona con el uso continuo!",
+        },
       };
 
+      function buildAirlockInterior(proj: any) {
+        floor = '1F';
+        roomCols = 24;
+        roomRows = 18;
+        airlockOpen = false;
+        airlockCycling = false;
+        airlockAnim = 0;
+        airlockBanner = null;
+        afterAirlockPoi = null;
+
+        // Start filled with hull/space walls (11)
+        interiorMap = Array.from({ length: roomRows }, () => Array.from({ length: roomCols }, () => 11));
+
+        // North Main Financial Command Deck: cols 2..21, rows 3..11 (20x9!)
+        for (let r = 3; r <= 11; r++) {
+          for (let c = 2; c <= 21; c++) interiorMap[r][c] = 10;
+        }
+
+        // Bulkhead divider at row 12 with Inner Airlock Blast Door at cols 11..12
+        interiorMap[12][11] = 18;
+        interiorMap[12][12] = 18;
+
+        // South Airlock Chamber: cols 9..14, rows 13..15 (6x3 decon chamber)
+        for (let r = 13; r <= 15; r++) {
+          for (let c = 9; c <= 14; c++) interiorMap[r][c] = 21;
+        }
+
+        // Outer Exit Hatch at row 16, cols 11..12 (starts OPEN = 13; seals to 19 when cycled!)
+        interiorMap[16][11] = 13;
+        interiorMap[16][12] = 13;
+
+        // Airlock Cycle Control Buttons (chamber + inner deck side)
+        interiorMap[14][14] = 20;
+        interiorMap[11][14] = 20;
+
+        // Main Deck Stations (IMPACT, ARCH, STACK)
+        interiorMap[4][4] = 12; interiorMap[4][5] = 12;
+        interiorMap[4][11] = 12; interiorMap[4][12] = 12;
+        interiorMap[4][18] = 12; interiorMap[4][19] = 12;
+
+        // Atmospheric Space-Station Props & Consoles
+        interiorMap[3][2] = 15; interiorMap[3][21] = 15;
+        interiorMap[6][2] = 14; interiorMap[7][2] = 14;
+        interiorMap[6][21] = 14; interiorMap[7][21] = 14;
+        interiorMap[11][6] = 15; interiorMap[11][7] = 15;
+        interiorMap[11][16] = 15; interiorMap[11][17] = 15;
+
+        // NPC Gian in East Observation Bay
+        interiorMap[8][19] = 16;
+
+        interiorPOIs = [
+          {
+            id: 'airlock-btn-chamber',
+            kind: 'airlock',
+            title: { en: 'CYCLE AIRLOCK', es: 'CICLAR AIRLOCK' },
+            label: 'AIRLOCK',
+            tx: 14, ty: 14, w: 1, h: 1, doorX: 13, doorY: 14,
+          },
+          {
+            id: 'airlock-btn-inner',
+            kind: 'airlock',
+            title: { en: 'CYCLE AIRLOCK', es: 'CICLAR AIRLOCK' },
+            label: 'AIRLOCK',
+            tx: 14, ty: 11, w: 1, h: 1, doorX: 14, doorY: 10,
+          },
+          {
+            id: 'st-impact',
+            kind: 'station',
+            title: { en: `${proj.label} · IMPACT`, es: `${proj.label} · IMPACTO` },
+            label: 'IMPACT',
+            tx: 4, ty: 4, w: 2, h: 1, doorX: 4, doorY: 5,
+            payload: { type: 'impact', proj },
+          },
+          {
+            id: 'st-arch',
+            kind: 'station',
+            title: { en: `${proj.label} · ARCHITECTURE`, es: `${proj.label} · ARQUITECTURA` },
+            label: 'ARCH',
+            tx: 11, ty: 4, w: 2, h: 1, doorX: 11, doorY: 5,
+            payload: { type: 'arch', proj },
+          },
+          {
+            id: 'st-stack',
+            kind: 'station',
+            title: { en: `${proj.label} · TECH STACK`, es: `${proj.label} · STACK` },
+            label: 'STACK',
+            tx: 18, ty: 4, w: 2, h: 1, doorX: 18, doorY: 5,
+            payload: { type: 'stack', proj },
+          },
+          {
+            id: 'st-npc',
+            kind: 'welcome',
+            title: { en: `GIAN'S NOTE · ${proj.label}`, es: `NOTA DE GIAN · ${proj.label}` },
+            label: 'TALK',
+            tx: 19, ty: 8, w: 1, h: 1, doorX: 18, doorY: 8,
+            payload: { note: DEV_NOTES.airlock, proj },
+          },
+          {
+            id: 'st-exit',
+            kind: 'exit',
+            title: { en: 'EXIT TO TOWN', es: 'SALIR AL PUEBLO' },
+            label: 'EXIT',
+            tx: 11, ty: 16, w: 2, h: 1, doorX: 11, doorY: 16,
+          },
+        ];
+
+        const projectNotes = (data.notes || []).filter((n: any) => n.project === proj.id);
+        if (projectNotes.length > 0) {
+          interiorMap[8][3] = 12;
+          interiorMap[8][4] = 12;
+          interiorPOIs.push({
+            id: 'st-logs',
+            kind: 'station',
+            title: {
+              en: `${proj.label} · LOGS (${projectNotes.length})`,
+              es: `${proj.label} · BITÁCORA (${projectNotes.length})`,
+            },
+            label: 'LOGS',
+            tx: 3, ty: 8, w: 2, h: 1, doorX: 4, doorY: 9,
+            payload: { type: 'logs', proj, notes: projectNotes, selectedIndex: 0 },
+          });
+        }
+      }
+
       function buildInterior(proj: any, targetFloor: '1F' | 'B1F' = '1F') {
+        if (proj.theme === 'airlock') {
+          buildAirlockInterior(proj);
+          return;
+        }
+        roomCols = COLS;
+        roomRows = ROWS;
         floor = targetFloor;
         interiorMap = Array.from({ length: ROWS }, (_, r) =>
           Array.from({ length: COLS }, (_, c) => {
@@ -1186,11 +1348,14 @@ const worldData = {
 
       function currentMap() { return scene === 'town' ? townMap : interiorMap; }
       function currentPOIs() { return scene === 'town' ? townPOIs : interiorPOIs; }
+      function mapCols() { return scene === 'town' ? COLS : roomCols; }
+      function mapRows() { return scene === 'town' ? ROWS : roomRows; }
 
       function isWalkable(tx: number, ty: number) {
-        if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return false;
+        if (tx < 0 || ty < 0 || tx >= mapCols() || ty >= mapRows()) return false;
         const tile = currentMap()[ty][tx];
-        return tile === 0 || tile === 1 || tile === 4 || tile === 10 || tile === 13 || tile === 17;
+        if (tile === 18) return airlockOpen && !airlockCycling;
+        return tile === 0 || tile === 1 || tile === 4 || tile === 10 || tile === 13 || tile === 17 || tile === 21;
       }
 
       const player = {
@@ -1208,6 +1373,29 @@ const worldData = {
       let currentOpenPOI: POI | null = null;
       let lastFocusedEl: HTMLElement | null = null;
 
+      function updateCamera(snap = false) {
+        const curW = mapCols() * TILE;
+        const curH = mapRows() * TILE;
+        const viewW = isMobileMode ? canvas.width / camZoom : WORLD_W;
+        const viewH = isMobileMode ? canvas.height / camZoom : WORLD_H;
+        if (!isMobileMode && curW <= viewW && curH <= viewH) {
+          camX = 0;
+          camY = 0;
+          return;
+        }
+        const targetX = player.x + TILE / 2 - viewW / 2;
+        const targetY = player.y + TILE / 2 - viewH / 2;
+        const clampedX = viewW >= curW ? (curW - viewW) / 2 : Math.max(0, Math.min(curW - viewW, targetX));
+        const clampedY = viewH >= curH ? (curH - viewH) / 2 : Math.max(0, Math.min(curH - viewH, targetY));
+        if (snap || isMobileMode) {
+          camX = clampedX;
+          camY = clampedY;
+        } else {
+          camX += (clampedX - camX) * 0.2;
+          camY += (clampedY - camY) * 0.2;
+        }
+      }
+
       function setPlayerTile(tx: number, ty: number, dir: typeof player.dir) {
         player.tx = tx; player.ty = ty;
         player.x = tx * TILE; player.y = ty * TILE;
@@ -1215,6 +1403,7 @@ const worldData = {
         player.toX = player.x; player.toY = player.y;
         player.dir = dir; player.moving = false;
         pathQueue = []; pendingPOI = null;
+        updateCamera(true);
       }
 
       const gbShell = document.querySelector('.gb-shell')!;
@@ -1243,9 +1432,14 @@ const worldData = {
           visitedHouses.add(activeProject.id);
           badgesPill.textContent = `★ ${visitedHouses.size}/${(data.projects || []).length}`;
           buildInterior(activeProject);
-          setPlayerTile(8, 9, 'up');
+          if (activeProject.theme === 'airlock') {
+            setPlayerTile(11, 15, 'up');
+            locationBadge.textContent = `${activeProject.label} (AIRLOCK)`;
+          } else {
+            setPlayerTile(8, 9, 'up');
+            locationBadge.textContent = `${activeProject.label} (INTERIOR)`;
+          }
           exitTownBtn.classList.remove('hidden');
-          locationBadge.textContent = `${activeProject.label} (INTERIOR)`;
           audio.setTrack('interior');
           renderQuickBar();
         };
@@ -1291,6 +1485,12 @@ const worldData = {
         setTimeout(() => {
           scene = 'town';
           activeProject = null;
+          roomCols = COLS;
+          roomRows = ROWS;
+          airlockOpen = false;
+          airlockCycling = false;
+          airlockBanner = null;
+          afterAirlockPoi = null;
           setPlayerTile(returnPos.tx, returnPos.ty, 'down');
           exitTownBtn.classList.add('hidden');
           locationBadge.textContent = 'GIANV TOWN';
@@ -1299,6 +1499,27 @@ const worldData = {
           fadeVeil.classList.remove('active');
           transitioning = false;
         }, 160);
+      }
+
+      function cycleAirlock(followUpPoi: POI | null = null) {
+        if (airlockCycling || activeProject?.theme !== 'airlock') return;
+        // Prevent sealing the inner bulkhead while standing directly inside the doorway threshold
+        if (player.ty === 12) return;
+        closeDialogue();
+        pathQueue = [];
+        pendingPOI = null;
+        afterAirlockPoi = followUpPoi;
+        airlockCycling = true;
+        airlockAnim = 0;
+        airlockTargetOpen = !airlockOpen;
+        audio.playAirlockCycle(airlockTargetOpen);
+        const lang = getLang();
+        airlockBanner = {
+          text: airlockTargetOpen
+            ? (lang === 'es' ? 'ESCLUSA: FILTRANDO OTPs · SELLANDO EXTERIOR...' : 'AIRLOCK: FILTERING OTPs · SEALING OUTER...')
+            : (lang === 'es' ? 'ESCLUSA: SELLANDO NAVE · ABRIENDO EXTERIOR...' : 'AIRLOCK: SEALING DECK · OPENING OUTER...'),
+          ttl: 95,
+        };
       }
 
       exitTownBtn.addEventListener('click', exitToTown);
@@ -1357,6 +1578,7 @@ const worldData = {
         if (poi.kind === 'house') { enterHouse(poi); return; }
         if (poi.kind === 'exit') { exitToTown(); return; }
         if (poi.kind === 'stairs') { switchFloor(poi.payload.toFloor); return; }
+        if (poi.kind === 'airlock') { cycleAirlock(afterAirlockPoi); return; }
         openDialogue(poi);
       }
 
@@ -1564,6 +1786,31 @@ const worldData = {
             quickBar.appendChild(btn);
           });
         } else {
+          if (activeProject?.theme === 'airlock') {
+            const airBtn = document.createElement('button');
+            airBtn.type = 'button';
+            airBtn.className = 'quick-pill';
+            airBtn.dataset.airlockPill = 'true';
+            airBtn.textContent = airlockOpen
+              ? (lang === 'es' ? '⚡ SELLAR AIRLOCK' : '⚡ SEAL AIRLOCK')
+              : (lang === 'es' ? '⚡ ABRIR AIRLOCK' : '⚡ CYCLE AIRLOCK');
+            airBtn.addEventListener('click', () => {
+              closeDialogue();
+              const targetBtn = interiorPOIs.find(
+                (p) => p.id === (player.ty <= 11 ? 'airlock-btn-inner' : 'airlock-btn-chamber')
+              );
+              if (!targetBtn) { cycleAirlock(); return; }
+              if (player.tx === targetBtn.doorX && player.ty === targetBtn.doorY) {
+                cycleAirlock();
+              } else {
+                const p = findPath(player.tx, player.ty, targetBtn.doorX, targetBtn.doorY);
+                if (p.length) { pathQueue = p; pendingPOI = targetBtn; }
+                else cycleAirlock();
+              }
+            });
+            quickBar.appendChild(airBtn);
+          }
+
           interiorPOIs
             .filter((p) => p.kind === 'station' || p.kind === 'stairs')
             .forEach((poi) => {
@@ -1579,7 +1826,20 @@ const worldData = {
                 }
                 const p = findPath(player.tx, player.ty, poi.doorX, poi.doorY);
                 if (p.length) { pathQueue = p; pendingPOI = poi; }
-                else interactPOI(poi);
+                else if (activeProject?.theme === 'airlock' && !airlockOpen && player.ty >= 13) {
+                  // Auto-walk to airlock button, cycle open, then continue seamlessly to station!
+                  const chamberBtn = interiorPOIs.find((x) => x.id === 'airlock-btn-chamber');
+                  if (chamberBtn) {
+                    const toBtn = findPath(player.tx, player.ty, chamberBtn.doorX, chamberBtn.doorY);
+                    afterAirlockPoi = poi;
+                    if (toBtn.length) { pathQueue = toBtn; pendingPOI = chamberBtn; }
+                    else cycleAirlock(poi);
+                  } else {
+                    cycleAirlock(poi);
+                  }
+                } else {
+                  interactPOI(poi);
+                }
               });
               quickBar.appendChild(btn);
             });
@@ -1650,10 +1910,21 @@ const worldData = {
         if (clickedPOI) {
           if (player.tx === clickedPOI.doorX && player.ty === clickedPOI.doorY) interactPOI(clickedPOI);
           else {
-            pathQueue = findPath(player.tx, player.ty, clickedPOI.doorX, clickedPOI.doorY);
-            pendingPOI = clickedPOI;
-            targetReticle = { tx: clickedPOI.doorX, ty: clickedPOI.doorY, ttl: 28 };
-            audio.beep(520, 0.04);
+            const path = findPath(player.tx, player.ty, clickedPOI.doorX, clickedPOI.doorY);
+            if (path.length) {
+              pathQueue = path;
+              pendingPOI = clickedPOI;
+              targetReticle = { tx: clickedPOI.doorX, ty: clickedPOI.doorY, ttl: 28 };
+              audio.beep(520, 0.04);
+            } else if (activeProject?.theme === 'airlock' && !airlockOpen && player.ty >= 13) {
+              airlockBanner = {
+                text: getLang() === 'es'
+                  ? 'PUERTA SELLADA · PRESIONA EL BOTÓN AIRLOCK'
+                  : 'BULKHEAD SEALED · PRESS THE AIRLOCK BUTTON',
+                ttl: 95,
+              };
+              audio.beep(260, 0.06);
+            }
           }
           return;
         }
@@ -1785,7 +2056,43 @@ const worldData = {
           targetReticle.ttl -= step;
           if (targetReticle.ttl <= 0) targetReticle = null;
         }
+        if (airlockBanner) {
+          airlockBanner.ttl -= step;
+          if (airlockBanner.ttl <= 0) airlockBanner = null;
+        }
         if (transitioning) return;
+
+        if (airlockCycling) {
+          airlockAnim += 0.028 * step;
+          if (airlockAnim >= 1) {
+            airlockCycling = false;
+            airlockAnim = 0;
+            airlockOpen = airlockTargetOpen;
+            // Toggle outer exit hatch tile between OPEN (13) and SEALED (19)
+            interiorMap[16][11] = airlockOpen ? 19 : 13;
+            interiorMap[16][12] = airlockOpen ? 19 : 13;
+            const lang = getLang();
+            locationBadge.textContent = airlockOpen
+              ? `${activeProject.label} (DECK)`
+              : `${activeProject.label} (AIRLOCK)`;
+            airlockBanner = {
+              text: airlockOpen
+                ? (lang === 'es' ? '✓ ESCLUSA DESPEJADA · ACCESO AL CONTROL FINANCIERO' : '✓ AIRLOCK CLEAR · COMMAND DECK UNLOCKED')
+                : (lang === 'es' ? '✓ EXTERIOR ABIERTO · PUERTA INTERNA SELLADA' : '✓ OUTER HATCH OPEN · INNER BULKHEAD SEALED'),
+              ttl: 115,
+            };
+            renderQuickBar();
+            if (afterAirlockPoi) {
+              const nextPoi = afterAirlockPoi;
+              afterAirlockPoi = null;
+              const p = findPath(player.tx, player.ty, nextPoi.doorX, nextPoi.doorY);
+              if (p.length) { pathQueue = p; pendingPOI = nextPoi; }
+              else if (player.tx === nextPoi.doorX && player.ty === nextPoi.doorY) interactPOI(nextPoi);
+            }
+          }
+          updateCamera(false);
+          return;
+        }
 
         if (player.moving) {
           player.moveT += 0.15 * step;
@@ -1825,21 +2132,16 @@ const worldData = {
           }
         }
 
-        if (isMobileMode) {
-          const viewW = canvas.width / camZoom;
-          const viewH = canvas.height / camZoom;
-          const targetX = player.x + TILE / 2 - viewW / 2;
-          const targetY = player.y + TILE / 2 - viewH / 2;
-          camX = viewW >= WORLD_W ? (WORLD_W - viewW) / 2 : Math.max(0, Math.min(WORLD_W - viewW, targetX));
-          camY = viewH >= WORLD_H ? (WORLD_H - viewH) / 2 : Math.max(0, Math.min(WORLD_H - viewH, targetY));
-        }
+        updateCamera(false);
 
         const near = !dialogueOpen ? getNearbyPOI() : null;
         if (near) {
           const verb =
             near.kind === 'house'
               ? getLang() === 'es' ? 'ENTRAR' : 'ENTER'
-              : getLang() === 'es' ? 'VER' : 'INSPECT';
+              : near.kind === 'airlock'
+                ? getLang() === 'es' ? 'CICLAR' : 'CYCLE'
+                : getLang() === 'es' ? 'VER' : 'INSPECT';
           promptPill.textContent = isMobileMode
             ? `[A] ${verb}: ${near.label}`
             : `[SPACE / A] ${verb}: ${near.label}`;
@@ -1896,29 +2198,71 @@ const worldData = {
           if (poi.kind === 'house') {
             const w = poi.w * TILE;
             const h = poi.h * TILE;
-            const roofColor =
-              poi.payload?.theme === 'hq'
-                ? P.finanzen
-                : poi.payload?.theme === 'career'
-                  ? P.prop2
-                  : P.roof;
-            ctx.fillStyle = roofColor;
-            ctx.fillRect(x + 2, y + 4, w - 4, 34);
-            ctx.fillStyle = P.wall;
-            ctx.fillRect(x + 6, y + 38, w - 12, h - 40);
-            ctx.strokeStyle = roofColor;
-            ctx.lineWidth = 3;
-            ctx.strokeRect(x + 6, y + 38, w - 12, h - 40);
-            ctx.fillStyle = P.door;
-            ctx.fillRect(x + 14, y + 48, 16, 14);
-            ctx.fillRect(x + w - 30, y + 48, 16, 14);
-            ctx.fillRect(x + w / 2 - 10, y + h - 26, 20, 24);
-            ctx.fillStyle = P.labelBg;
-            ctx.fillRect(x + 4, y + 12, w - 8, 18);
-            ctx.fillStyle = P.labelFg;
-            ctx.font = 'bold 9px monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText(poi.label, x + w / 2, y + 24);
+            if (poi.payload?.theme === 'airlock') {
+              // Futuristic Space-Station Airlock Pod!
+              const blink = Math.floor(tick / 20) % 2 === 0;
+              // Metallic stepped dome roof
+              ctx.fillStyle = P.hullDark;
+              ctx.fillRect(x + 12, y + 2, w - 24, 10);
+              ctx.fillStyle = P.hullMid;
+              ctx.fillRect(x + 2, y + 10, w - 4, 28);
+              // Blinking comms beacon on roof
+              ctx.fillStyle = P.hullDark;
+              ctx.fillRect(x + w - 18, y - 3, 4, 9);
+              ctx.fillStyle = blink ? P.cyan : P.screen;
+              ctx.fillRect(x + w - 19, y - 6, 6, 4);
+              // Armored hull body
+              ctx.fillStyle = P.hullDark;
+              ctx.fillRect(x + 6, y + 38, w - 12, h - 40);
+              ctx.strokeStyle = P.cyan;
+              ctx.lineWidth = 2;
+              ctx.strokeRect(x + 6, y + 38, w - 12, h - 40);
+              // Cyan viewport strips
+              ctx.fillStyle = P.cyan;
+              ctx.fillRect(x + 12, y + 48, 16, 10);
+              ctx.fillRect(x + w - 28, y + 48, 16, 10);
+              // Reinforced airlock hatch + hazard trim
+              ctx.fillStyle = P.hullMid;
+              ctx.fillRect(x + w / 2 - 12, y + h - 28, 24, 26);
+              ctx.fillStyle = P.prop2;
+              ctx.fillRect(x + w / 2 - 12, y + h - 30, 24, 3);
+              ctx.fillStyle = blink ? P.screen : P.cyan;
+              ctx.fillRect(x + w / 2 - 2, y + h - 20, 4, 10);
+              // Nameplate
+              ctx.fillStyle = P.labelBg;
+              ctx.fillRect(x + 4, y + 14, w - 8, 18);
+              ctx.strokeStyle = P.cyan;
+              ctx.lineWidth = 1.5;
+              ctx.strokeRect(x + 4, y + 14, w - 8, 18);
+              ctx.fillStyle = P.labelFg;
+              ctx.font = 'bold 9px monospace';
+              ctx.textAlign = 'center';
+              ctx.fillText(poi.label, x + w / 2, y + 26);
+            } else {
+              const roofColor =
+                poi.payload?.theme === 'hq'
+                  ? P.finanzen
+                  : poi.payload?.theme === 'career'
+                    ? P.prop2
+                    : P.roof;
+              ctx.fillStyle = roofColor;
+              ctx.fillRect(x + 2, y + 4, w - 4, 34);
+              ctx.fillStyle = P.wall;
+              ctx.fillRect(x + 6, y + 38, w - 12, h - 40);
+              ctx.strokeStyle = roofColor;
+              ctx.lineWidth = 3;
+              ctx.strokeRect(x + 6, y + 38, w - 12, h - 40);
+              ctx.fillStyle = P.door;
+              ctx.fillRect(x + 14, y + 48, 16, 14);
+              ctx.fillRect(x + w - 30, y + 48, 16, 14);
+              ctx.fillRect(x + w / 2 - 10, y + h - 26, 20, 24);
+              ctx.fillStyle = P.labelBg;
+              ctx.fillRect(x + 4, y + 12, w - 8, 18);
+              ctx.fillStyle = P.labelFg;
+              ctx.font = 'bold 9px monospace';
+              ctx.textAlign = 'center';
+              ctx.fillText(poi.label, x + w / 2, y + 24);
+            }
           } else {
             ctx.fillStyle = P.sign;
             ctx.fillRect(x + 4, y + 4, 24, 18);
@@ -1997,7 +2341,346 @@ const worldData = {
         }
       }
 
+      function drawAirlockInterior(P: typeof PALETTES.dmg) {
+        const W = roomCols * TILE;
+        const H = roomRows * TILE;
+        const blink = Math.floor(tick / 18) % 2 === 0;
+        const fastBlink = Math.floor(tick / 10) % 2 === 0;
+
+        // Deep space starfield backdrop
+        ctx.fillStyle = P.spaceBg;
+        ctx.fillRect(0, 0, W, H);
+        for (let i = 0; i < 42; i++) {
+          const sx = ((i * 137 + 23) % W);
+          const sy = ((i * 89 + 11) % H);
+          const tw = Math.floor(tick / 20 + i) % 3 === 0;
+          ctx.fillStyle = tw ? P.cyan : P.hullMid;
+          ctx.fillRect(sx, sy, 2, 2);
+        }
+
+        // Tiles: Deck floor, bulkhead walls, Airlock chamber grating, doors
+        for (let r = 0; r < roomRows; r++) {
+          for (let c = 0; c < roomCols; c++) {
+            const x = c * TILE;
+            const y = r * TILE;
+            const tile = interiorMap[r][c];
+            if (tile === 10 || tile === 12 || tile === 14 || tile === 15 || tile === 16 || (tile === 20 && r <= 11)) {
+              ctx.fillStyle = (r + c) % 2 === 0 ? P.hullFloor1 : P.hullFloor2;
+              ctx.fillRect(x, y, TILE, TILE);
+              // Subtle deck panel bolts
+              ctx.fillStyle = P.hullDark;
+              ctx.fillRect(x + 2, y + 2, 2, 2);
+              ctx.fillRect(x + TILE - 4, y + TILE - 4, 2, 2);
+            } else if (tile === 21 || (tile === 20 && r >= 13)) {
+              // Airlock chamber metallic decon floor
+              ctx.fillStyle = P.airlockFloor;
+              ctx.fillRect(x, y, TILE, TILE);
+              ctx.fillStyle = P.hullDark;
+              for (let gy = 4; gy < TILE; gy += 8) ctx.fillRect(x + 3, y + gy, TILE - 6, 2);
+            } else if (r === 1 || r === 2) {
+              if (c >= 2 && c <= 21) {
+                ctx.fillStyle = r === 1 ? P.hullDark : P.hullMid;
+                ctx.fillRect(x, y, TILE, TILE);
+              }
+            } else if (r === 12 && c >= 2 && c <= 21 && tile === 11) {
+              // Heavy reinforced bulkhead dividing deck and airlock
+              ctx.fillStyle = P.hullMid;
+              ctx.fillRect(x, y, TILE, TILE);
+              ctx.fillStyle = P.hullDark;
+              ctx.fillRect(x, y + 22, TILE, 10);
+              // Subtle amber hazard strip near airlock chamber
+              if (c >= 8 && c <= 15) {
+                ctx.fillStyle = P.prop2;
+                ctx.fillRect(x + 4, y + 24, 10, 4);
+                ctx.fillRect(x + 18, y + 24, 10, 4);
+              }
+            } else if (r >= 13 && r <= 16 && (c === 8 || c === 15)) {
+              // Side walls of airlock chamber
+              ctx.fillStyle = P.hullMid;
+              ctx.fillRect(x, y, TILE, TILE);
+              ctx.fillStyle = P.hullDark;
+              ctx.fillRect(x + 4, y + 4, TILE - 8, TILE - 8);
+            } else if (r === 16 && c >= 9 && c <= 14 && tile === 11) {
+              // South hull wall flanking outer exit hatch
+              ctx.fillStyle = P.hullMid;
+              ctx.fillRect(x, y, TILE, TILE);
+              ctx.fillStyle = P.hullDark;
+              ctx.fillRect(x, y + 20, TILE, 12);
+            }
+          }
+        }
+
+        // Outer metallic hull frame around main deck
+        ctx.strokeStyle = P.hullMid;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(TILE * 2 - 2, TILE * 1 - 2, TILE * 20 + 4, TILE * 11 + 4);
+
+        // Panoramic Space Viewports along north bulkhead (cols 3..5 & cols 18..20)
+        [3, 18].forEach((vc, idx) => {
+          const vx = vc * TILE + 4;
+          const vy = TILE * 1 + 12;
+          const vw = TILE * 3 - 8;
+          const vh = 32;
+          ctx.fillStyle = P.hullDark;
+          ctx.fillRect(vx - 3, vy - 3, vw + 6, vh + 6);
+          ctx.fillStyle = P.spaceBg;
+          ctx.fillRect(vx, vy, vw, vh);
+          // Stars + mini orbiting pixel planet/satellite
+          ctx.fillStyle = P.labelFg;
+          ctx.fillRect(vx + 10, vy + 7, 2, 2);
+          ctx.fillRect(vx + 36, vy + 20, 2, 2);
+          ctx.fillRect(vx + 68, vy + 9, 2, 2);
+          if (idx === 0) {
+            ctx.fillStyle = P.cyan;
+            ctx.fillRect(vx + 46, vy + 8, 12, 12);
+            ctx.fillStyle = P.screen;
+            ctx.fillRect(vx + 48, vy + 11, 5, 4);
+          } else {
+            const satX = vx + 16 + Math.round(((tick * 0.4) % 52));
+            ctx.fillStyle = P.prop2;
+            ctx.fillRect(satX, vy + 13, 8, 4);
+            ctx.fillStyle = P.cyan;
+            ctx.fillRect(satX - 4, vy + 14, 4, 2);
+            ctx.fillRect(satX + 8, vy + 14, 4, 2);
+          }
+          ctx.strokeStyle = P.cyan;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(vx, vy, vw, vh);
+        });
+
+        // Glowing Circuit Conduits on Command Deck Floor (connecting Airlock -> Stations)
+        ctx.fillStyle = P.hullDark;
+        ctx.fillRect(TILE * 7, TILE * 6 + 4, TILE * 10, TILE * 3 - 8);
+        ctx.strokeStyle = airlockOpen ? P.screen : P.cyan;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(TILE * 7 + 4, TILE * 6 + 8, TILE * 10 - 8, TILE * 3 - 16);
+        // Center hologram core emblem
+        ctx.fillStyle = airlockOpen ? P.screen : P.cyan;
+        ctx.fillRect(TILE * 11 + 8, TILE * 7 + 10, TILE + 16, 10);
+        ctx.fillStyle = P.hullDark;
+        ctx.font = 'bold 8px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('SIDECAR', TILE * 12, TILE * 7 + 18);
+
+        // Glowing deck floor bus lines
+        ctx.fillStyle = airlockOpen ? P.screen : P.hullMid;
+        ctx.fillRect(TILE * 12 - 2, TILE * 9, 4, TILE * 3); // Airlock -> Center Hub
+        ctx.fillRect(TILE * 5, TILE * 5 + 14, TILE * 14, 3); // Connects IMPACT / ARCH / STACK
+
+        // Animated Airlock Chamber Security Scan Sweep (active while cycling or softly idling)
+        if (airlockCycling) {
+          const sweepY = TILE * 13 + Math.round(airlockAnim * (TILE * 3 - 6));
+          ctx.fillStyle = P.cyan;
+          ctx.fillRect(TILE * 9 + 2, sweepY, TILE * 6 - 4, 4);
+          ctx.fillStyle = paletteKey === 'dmg' ? 'rgba(15, 56, 15, 0.22)' : 'rgba(56, 189, 248, 0.22)';
+          ctx.fillRect(TILE * 9 + 2, TILE * 13, TILE * 6 - 4, TILE * 3);
+        } else {
+          // Subtle perimeter rail inside Airlock Chamber
+          ctx.strokeStyle = airlockOpen ? P.screen : P.prop2;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(TILE * 9 + 3, TILE * 13 + 3, TILE * 6 - 6, TILE * 3 - 6);
+        }
+
+        // INNER AIRLOCK BLAST DOOR (cols 11..12, row 12)
+        {
+          const dx = TILE * 11;
+          const dy = TILE * 12;
+          const dw = TILE * 2;
+          let openFrac = airlockOpen ? 1 : 0;
+          if (airlockCycling) {
+            openFrac = airlockTargetOpen ? Math.max(0, (airlockAnim - 0.45) / 0.55) : Math.max(0, 1 - airlockAnim / 0.5);
+          }
+          // Floor under door
+          ctx.fillStyle = P.hullFloor1;
+          ctx.fillRect(dx, dy, dw, TILE);
+          // Sliding metallic door leaves
+          const leafW = Math.round((dw / 2) * (1 - openFrac));
+          if (leafW > 0) {
+            ctx.fillStyle = P.hullDark;
+            ctx.fillRect(dx, dy + 2, leafW, TILE - 4);
+            ctx.fillRect(dx + dw - leafW, dy + 2, leafW, TILE - 4);
+            ctx.strokeStyle = P.danger;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(dx + 1, dy + 3, leafW - 2, TILE - 6);
+            ctx.strokeRect(dx + dw - leafW + 1, dy + 3, leafW - 2, TILE - 6);
+          }
+          // Status indicator strip above inner door
+          ctx.fillStyle = openFrac > 0.8 ? P.screen : P.danger;
+          ctx.fillRect(dx + 12, dy - 4, dw - 24, 4);
+          ctx.fillStyle = P.labelBg;
+          ctx.fillRect(dx - 8, dy + 8, dw + 16, 14);
+          ctx.fillStyle = openFrac > 0.8 ? P.screen : P.prop2;
+          ctx.font = 'bold 8px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(openFrac > 0.8 ? 'DECK OPEN' : 'LOCKED', dx + dw / 2, dy + 18);
+        }
+
+        // OUTER AIRLOCK EXIT HATCH (cols 11..12, row 16)
+        {
+          const dx = TILE * 11;
+          const dy = TILE * 16;
+          const dw = TILE * 2;
+          let openFrac = airlockOpen ? 0 : 1;
+          if (airlockCycling) {
+            openFrac = airlockTargetOpen ? Math.max(0, 1 - airlockAnim / 0.45) : Math.max(0, (airlockAnim - 0.5) / 0.5);
+          }
+          // Open exit mat underneath
+          ctx.fillStyle = P.rug;
+          ctx.fillRect(dx, dy, dw, TILE);
+          ctx.fillStyle = P.rugAccent;
+          ctx.fillRect(dx + 4, dy + 4, dw - 8, 3);
+          ctx.fillRect(dx + 4, dy + TILE - 7, dw - 8, 3);
+
+          // Sliding outer blast plates when sealed
+          const leafW = Math.round((dw / 2) * (1 - openFrac));
+          if (leafW > 0) {
+            ctx.fillStyle = P.hullDark;
+            ctx.fillRect(dx, dy + 2, leafW, TILE - 4);
+            ctx.fillRect(dx + dw - leafW, dy + 2, leafW, TILE - 4);
+            ctx.strokeStyle = P.prop2;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(dx + 1, dy + 3, leafW - 2, TILE - 6);
+            ctx.strokeRect(dx + dw - leafW + 1, dy + 3, leafW - 2, TILE - 6);
+          }
+          ctx.fillStyle = P.labelFg;
+          ctx.font = 'bold 8px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(openFrac > 0.6 ? 'EXIT ▼' : 'SEALED', dx + dw / 2, dy + 19);
+        }
+
+        // AIRLOCK CONTROL BUTTON PEDESTALS (14,14 inside chamber & 14,11 inside deck)
+        [
+          { tx: 14, ty: 14, hint: !airlockOpen },
+          { tx: 14, ty: 11, hint: airlockOpen },
+        ].forEach((b) => {
+          const bx = b.tx * TILE;
+          const by = b.ty * TILE;
+          ctx.fillStyle = P.hullDark;
+          ctx.fillRect(bx + 4, by + 4, TILE - 8, TILE - 6);
+          ctx.strokeStyle = P.cyan;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(bx + 4, by + 4, TILE - 8, TILE - 6);
+          // Big tactile retro Airlock button!
+          ctx.fillStyle = airlockCycling ? P.cyan : b.hint ? (fastBlink ? P.screen : P.prop2) : P.hullMid;
+          ctx.fillRect(bx + 9, by + 9, TILE - 18, 12);
+          // Floating prompt badge over active button
+          if (b.hint && !airlockCycling) {
+            ctx.fillStyle = P.labelBg;
+            ctx.fillRect(bx - 10, by - 14, TILE + 20, 13);
+            ctx.strokeStyle = fastBlink ? P.screen : P.cyan;
+            ctx.lineWidth = 1;
+            ctx.strokeRect(bx - 10, by - 14, TILE + 20, 13);
+            ctx.fillStyle = P.labelFg;
+            ctx.font = 'bold 8px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('PRESS', bx + TILE / 2, by - 5);
+          }
+        });
+
+        // Side Space-Station Cryo-Server & Vault Cores (col 2 & col 21, rows 6..7)
+        [2, 21].forEach((sc, side) => {
+          const sx = sc * TILE;
+          const sy = 6 * TILE;
+          ctx.fillStyle = P.hullDark;
+          ctx.fillRect(sx + 3, sy + 2, 26, 58);
+          ctx.strokeStyle = side === 0 ? P.cyan : P.screen;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(sx + 3, sy + 2, 26, 58);
+          for (let i = 0; i < 4; i++) {
+            ctx.fillStyle = P.hullMid;
+            ctx.fillRect(sx + 6, sy + 6 + i * 13, 20, 9);
+            ctx.fillStyle = (i + (blink ? 1 : 0) + side) % 2 === 0 ? P.cyan : P.screen;
+            ctx.fillRect(sx + 8, sy + 9 + i * 13, 6, 3);
+          }
+        });
+
+        // Corner Sensor Beacons (2,3) & (21,3) + Inner Bulkhead Consoles (6..7,11 & 16..17,11)
+        [2, 21].forEach((bc) => {
+          const bx = bc * TILE;
+          const by = 3 * TILE;
+          ctx.fillStyle = P.hullDark;
+          ctx.fillRect(bx + 7, by + 10, 18, 18);
+          ctx.fillStyle = blink ? P.cyan : P.screen;
+          ctx.fillRect(bx + 12, by + 5, 8, 6);
+        });
+        [6, 16].forEach((bc) => {
+          const bx = bc * TILE;
+          const by = 11 * TILE;
+          ctx.fillStyle = P.hullDark;
+          ctx.fillRect(bx + 2, by + 4, TILE * 2 - 4, 24);
+          ctx.fillStyle = P.cyan;
+          ctx.fillRect(bx + 8, by + 9, 14, 6);
+          ctx.fillStyle = P.screen;
+          ctx.fillRect(bx + 28, by + 9, 22, 6);
+        });
+
+        // Mission Header Banner on North Bulkhead
+        ctx.fillStyle = P.labelBg;
+        ctx.fillRect(TILE * 7, TILE * 1 + 10, TILE * 10, 32);
+        ctx.strokeStyle = P.cyan;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(TILE * 7, TILE * 1 + 10, TILE * 10, 32);
+        ctx.fillStyle = P.labelFg;
+        ctx.font = 'bold 12px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${activeProject.label} · AIRLOCK DECK`, TILE * 12, TILE * 1 + 30);
+
+        // NPC Gian in East Observation Bay (19, 8)
+        {
+          const nx = 19 * TILE;
+          const ny = 8 * TILE;
+          const npcBob = Math.floor(tick / 28) % 2 === 0 ? 0 : -1;
+          ctx.fillStyle = 'rgba(0,0,0,0.28)';
+          ctx.fillRect(nx + 6, ny + 24, 20, 6);
+          ctx.fillStyle = P.cyan;
+          ctx.fillRect(nx + 8, ny + 14 + npcBob, 16, 12);
+          ctx.fillStyle = P.player2;
+          ctx.fillRect(nx + 8, ny + 4 + npcBob, 16, 11);
+          ctx.fillStyle = P.hullDark;
+          ctx.fillRect(nx + 10, ny + 9 + npcBob, 2, 3);
+          ctx.fillRect(nx + 18, ny + 9 + npcBob, 2, 3);
+          ctx.fillStyle = P.labelBg;
+          ctx.fillRect(nx + 10, ny - 13 + npcBob, 12, 12);
+          ctx.fillStyle = P.labelFg;
+          ctx.font = 'bold 9px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('?', nx + 16, ny - 4 + npcBob);
+        }
+
+        // Interactive Deck Terminals (IMPACT, ARCH, STACK, LOGS)
+        for (const poi of interiorPOIs) {
+          if (poi.kind !== 'station') continue;
+          const x = poi.tx * TILE;
+          const y = poi.ty * TILE;
+          const w = poi.w * TILE;
+          const h = poi.h * TILE;
+
+          ctx.fillStyle = P.hullDark;
+          ctx.fillRect(x + 2, y + 4, w - 4, h - 4);
+          ctx.strokeStyle = P.cyan;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(x + 2, y + 4, w - 4, h - 4);
+          ctx.fillStyle = poi.label === 'LOGS' ? P.prop2 : P.cyan;
+          ctx.fillRect(x + 8, y + 8, w - 16, 12);
+          if (blink) {
+            ctx.fillStyle = P.hullDark;
+            ctx.fillRect(x + 12, y + 12, 10, 3);
+            ctx.fillRect(x + 26, y + 12, 14, 3);
+          }
+          ctx.fillStyle = P.labelBg;
+          ctx.fillRect(x + 2, y - 16, w - 4, 15);
+          ctx.fillStyle = P.labelFg;
+          ctx.font = 'bold 9px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(poi.label, x + w / 2, y - 5);
+        }
+      }
+
       function drawInterior(P: typeof PALETTES.dmg) {
+        if (activeProject?.theme === 'airlock') {
+          drawAirlockInterior(P);
+          return;
+        }
         ctx.fillStyle = P.roomTrim;
         ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
@@ -2214,6 +2897,24 @@ const worldData = {
 
         drawPlayer(P);
         ctx.restore();
+
+        // Screen-space Space-Station Airlock status toast
+        if (scene === 'interior' && activeProject?.theme === 'airlock' && airlockBanner) {
+          const pad = isMobileMode ? 10 : 14;
+          const bh = isMobileMode ? 26 : 24;
+          const bw = Math.min(canvas.width - pad * 2, isMobileMode ? canvas.width - 20 : 440);
+          const bx = Math.round((canvas.width - bw) / 2);
+          const by = isMobileMode ? Math.round(canvas.height * 0.24) : 44;
+          ctx.fillStyle = P.labelBg;
+          ctx.fillRect(bx, by, bw, bh);
+          ctx.strokeStyle = airlockCycling ? P.cyan : P.screen;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(bx, by, bw, bh);
+          ctx.fillStyle = P.labelFg;
+          ctx.font = `bold ${isMobileMode ? 11 : 10}px monospace`;
+          ctx.textAlign = 'center';
+          ctx.fillText(airlockBanner.text, bx + bw / 2, by + (isMobileMode ? 17 : 15));
+        }
 
         // Animate the Pokémon-battle-style showcase canvas when a station modal is open!
         if (dialogueOpen && currentOpenPOI?.kind === 'station') {

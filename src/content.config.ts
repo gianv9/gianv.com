@@ -21,7 +21,7 @@ const projects = defineCollection({
     repoUrl: z.string().url().optional(),
     liveUrl: z.string().url().optional(),
     world: z.object({
-      theme: z.enum(['lab', 'tower', 'studio', 'hq', 'career']).default('lab'),
+      theme: z.enum(['lab', 'tower', 'studio', 'hq', 'career', 'airlock']).default('lab'),
       label: z.string(),
     }),
     basement: z

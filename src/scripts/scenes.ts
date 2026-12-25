@@ -104,6 +104,25 @@ export class ChiptuneEngine {
     seq.forEach((f, i) => window.setTimeout(() => this.beep(f, 0.06), i * 48));
   }
 
+  public playAirlockCycle(openingInner: boolean) {
+    if (!this.enabled) return;
+    const seq = openingInner
+      ? [
+          { f: 220, t: 'sawtooth' as OscillatorType, d: 0.09, ms: 0 },
+          { f: 185, t: 'sawtooth' as OscillatorType, d: 0.11, ms: 90 },
+          { f: 440, t: 'square' as OscillatorType, d: 0.06, ms: 240 },
+          { f: 659, t: 'square' as OscillatorType, d: 0.06, ms: 330 },
+          { f: 880, t: 'square' as OscillatorType, d: 0.09, ms: 420 },
+        ]
+      : [
+          { f: 659, t: 'square' as OscillatorType, d: 0.06, ms: 0 },
+          { f: 440, t: 'square' as OscillatorType, d: 0.07, ms: 85 },
+          { f: 210, t: 'sawtooth' as OscillatorType, d: 0.12, ms: 190 },
+          { f: 330, t: 'square' as OscillatorType, d: 0.08, ms: 340 },
+        ];
+    seq.forEach((n) => window.setTimeout(() => this.beep(n.f, n.d, n.t, 0.04), n.ms));
+  }
+
   private startLoop() {
     if (this.timer !== null) return;
     this.timer = window.setInterval(() => {
@@ -190,6 +209,17 @@ function getShowcaseColors(isDmg: boolean, projectTheme: string): ShowcaseTheme 
       mid: '#5c6f8c',
       accent: '#f59e0b',
       highlight: '#34d399',
+    };
+  }
+  if (projectTheme === 'airlock') {
+    return {
+      isDmg: false,
+      bg: '#0c131d',
+      panel: '#162233',
+      ink: '#e8f4fc',
+      mid: '#4d6b8a',
+      accent: '#38bdf8',
+      highlight: '#58d68d',
     };
   }
   // tower (Transactional AI Agent)
@@ -713,6 +743,157 @@ export function drawShowcaseScene(
     ctx.font = 'bold 8px monospace';
     ctx.textAlign = 'center';
     ctx.fillText('BEYOND CODE · MENTORING · CLIENTS & AUTONOMOUS OPS', w / 2, 93);
+    return;
+  }
+
+  if (projectTheme === 'airlock') {
+    // --- PERSONAL FINANCE PIPELINE: Space-Station Airlock Chamber + Telegram Street Capture ---
+    if (stationType === 'impact') {
+      // Pixel Smartphone receiving 3 instant street-test Telegram alerts + /resumen meter
+      const px = 18;
+      const py = 12 + Math.round(wave * 1.2);
+      ctx.fillStyle = C.ink;
+      ctx.fillRect(px, py, 56, 74);
+      ctx.fillStyle = C.bg;
+      ctx.fillRect(px + 4, py + 8, 48, 58);
+      ctx.fillStyle = C.accent;
+      ctx.fillRect(px + 4, py + 8, 48, 12);
+      ctx.fillStyle = C.isDmg ? C.highlight : '#09111a';
+      ctx.font = 'bold 7px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('TG BOT', px + 28, py + 17);
+
+      // 3 incoming alert cards popping in sequentially
+      const litCount = (Math.floor(tick / 18) % 3) + 1;
+      for (let i = 0; i < 3; i++) {
+        const active = i < litCount;
+        ctx.fillStyle = active ? C.highlight : C.panel;
+        ctx.fillRect(px + 8, py + 24 + i * 13, 40, 10);
+        ctx.fillStyle = active && !C.isDmg ? '#08130d' : C.ink;
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText(`TX#${i + 1} OK`, px + 28, py + 31 + i * 13);
+      }
+
+      // Right HUD: /resumen Past · Present · Future
+      ctx.fillStyle = C.panel;
+      ctx.fillRect(88, 14, 214, 58);
+      ctx.strokeStyle = C.accent;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(88, 14, 214, 58);
+
+      ctx.fillStyle = C.ink;
+      ctx.font = 'bold 9px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('/RESUMEN · ACTIVE EXPERIMENT', 98, 30);
+
+      const bars = [
+        { label: 'TODAY', w: 58, col: C.highlight },
+        { label: 'MONTH', w: 112, col: C.accent },
+        { label: 'NEXT', w: 82, col: C.mid },
+      ];
+      bars.forEach((b, idx) => {
+        const by = 38 + idx * 11;
+        ctx.fillStyle = C.ink;
+        ctx.font = '7px monospace';
+        ctx.fillText(b.label, 98, by + 6);
+        ctx.fillStyle = C.bg;
+        ctx.fillRect(134, by, 154, 7);
+        const animW = Math.min(150, b.w + Math.round(Math.sin(tick * 0.08 + idx) * 8));
+        ctx.fillStyle = b.col;
+        ctx.fillRect(136, by + 1, animW, 5);
+      });
+
+      ctx.fillStyle = C.ink;
+      ctx.font = 'bold 8px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('STREET TEST: 3 SWIPES -> CATEGORIZED IN SECONDS', w / 2, 93);
+      return;
+    }
+
+    if (stationType === 'stack') {
+      const mods = [
+        { x: 12, t: 'AIRLOCK', s: 'NO OTP' },
+        { x: 88, t: 'POLLER', s: '0 PORT' },
+        { x: 164, t: 'SIDECAR', s: '264 UT' },
+        { x: 240, t: 'LEDGER', s: 'ADAPT' },
+      ];
+      mods.forEach((m, idx) => {
+        const lit = Math.floor(tick / 16) % mods.length === idx;
+        ctx.fillStyle = lit ? C.accent : C.panel;
+        ctx.fillRect(m.x, 22, 66, 42);
+        ctx.strokeStyle = lit ? C.highlight : C.ink;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(m.x, 22, 66, 42);
+        ctx.fillStyle = lit && !C.isDmg ? '#08121b' : lit && C.isDmg ? C.highlight : C.ink;
+        ctx.font = 'bold 9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(m.t, m.x + 33, 39);
+        ctx.font = '8px monospace';
+        ctx.fillText(m.s, m.x + 33, 54);
+      });
+      ctx.fillStyle = C.ink;
+      ctx.font = 'bold 8px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('NON-ROOT · READ-ONLY FS · STRICT ZDR · N8N+PYTHON', w / 2, 93);
+      return;
+    }
+
+    // --- AIRLOCK ARCH / LOGS: Animated Bulkhead Filter blocking OTPs, passing TX to Sidecar ---
+    ctx.fillStyle = C.mid;
+    ctx.fillRect(62, 42, 198, 4);
+
+    // Passing green TX packet across full pipe
+    const txPkt = 64 + ((tick * 2) % 192);
+    ctx.fillStyle = C.highlight;
+    ctx.fillRect(txPkt, 40, 8, 8);
+
+    // Blocked OTP packet bouncing at Airlock chamber (x=64..108)
+    const otpCycle = (tick * 2) % 72;
+    const otpX = otpCycle < 42 ? 64 + otpCycle : 106 - (otpCycle - 42);
+    ctx.fillStyle = C.isDmg ? C.ink : '#f59e0b';
+    ctx.fillRect(otpX, 28, 7, 7);
+
+    // Left: Bank Mail
+    ctx.fillStyle = C.panel;
+    ctx.fillRect(10, 20, 56, 44);
+    ctx.strokeStyle = C.ink;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(10, 20, 56, 44);
+    ctx.fillStyle = C.ink;
+    ctx.font = 'bold 8px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('ALERTS', 38, 38);
+    ctx.fillText('MAIL', 38, 52);
+
+    // Center: Airlock Security Chamber (with scan sweep)
+    ctx.fillStyle = C.panel;
+    ctx.fillRect(108, 16, 72, 52);
+    ctx.strokeStyle = pulse ? C.accent : C.highlight;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(108, 16, 72, 52);
+    const scanY = 20 + ((tick * 1) % 42);
+    ctx.fillStyle = C.accent;
+    ctx.fillRect(111, scanY, 66, 2);
+    ctx.fillStyle = C.ink;
+    ctx.font = 'bold 9px monospace';
+    ctx.fillText('AIRLOCK', 144, 38);
+    ctx.font = '7px monospace';
+    ctx.fillText('NO OTPs', 144, 52);
+
+    // Right: Private Sidecar -> Ledger
+    ctx.fillStyle = C.accent;
+    ctx.fillRect(222, 20, 86, 44);
+    ctx.strokeStyle = C.ink;
+    ctx.strokeRect(222, 20, 86, 44);
+    ctx.fillStyle = C.isDmg ? C.highlight : '#08121b';
+    ctx.font = 'bold 8px monospace';
+    ctx.fillText('SIDECAR', 265, 38);
+    ctx.fillText('-> LEDGER', 265, 52);
+
+    ctx.fillStyle = C.ink;
+    ctx.font = 'bold 8px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('AIRLOCK PATTERN · 0 BANK SCRAPING · 0 PUBLIC PORTS', w / 2, 93);
     return;
   }
 

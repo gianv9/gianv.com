@@ -18,6 +18,7 @@ const ROUTES = [
   '/play',
   '/projects/finanzen',
   '/projects/lab-infra-iac',
+  '/projects/finance-pipeline',
   '/projects/ai-fitness-agent',
   '/projects/transactional-ai-agent',
   '/projects/payments-telecom-leadership',
@@ -29,6 +30,7 @@ const ROUTES = [
   '/notes/hybrid-edge-arm64-k3s-node',
   '/notes/gitops-update-pipeline',
   '/notes/layered-k3s-observability',
+  '/notes/airlock-finance-pipeline',
 ];
 const VIEWPORTS = [
   { name: 'desktop', width: 1440, height: 900 },
@@ -253,6 +255,77 @@ try {
       console.error(`FAIL [${vp.name}] B1F stairs did not switch floor (badge: ${b1fBadge})`);
       failed = true;
     }
+
+    // Test interactive 2D Flow Diagram on /projects/finance-pipeline
+    await page.goto(`${BASE_URL}/projects/finance-pipeline`, { waitUntil: 'networkidle' });
+    await page.click('[data-flow-mode="airlock"]');
+    await page.click('[data-flow-mode="telegram"]');
+    await page.click('[data-flow-node="n-airlock"]');
+    const flowChecks = await page.evaluate(() => {
+      const insp = document.querySelector('[data-flow-inspector]');
+      const related = document.querySelectorAll('.related-notes .note-row').length;
+      const overflow = document.documentElement.scrollWidth > window.innerWidth + 1;
+      return {
+        inspVisible: Boolean(insp && !insp.hasAttribute('hidden')),
+        related,
+        overflow,
+      };
+    });
+    if (!flowChecks.inspVisible || flowChecks.related < 1 || flowChecks.overflow) {
+      console.error(`FAIL [${vp.name}] /projects/finance-pipeline flow diagram check failed:`, flowChecks);
+      failed = true;
+    }
+    await page.click('[data-flow-insp-close]');
+    await page.click('[data-flow-dmg]');
+    await page.click('[data-flow-fullscreen]');
+    const flowFs = await page.evaluate(() => ({
+      fsPressed: document.querySelector('[data-flow-fullscreen]')?.getAttribute('aria-pressed'),
+      dmgPressed: document.querySelector('[data-flow-dmg]')?.getAttribute('aria-pressed'),
+    }));
+    if (flowFs.fsPressed !== 'true' || flowFs.dmgPressed !== 'true') {
+      console.error(`FAIL [${vp.name}] flow diagram controls failed:`, flowFs);
+      failed = true;
+    }
+    await page.click('[data-flow-dmg]');
+    await page.click('[data-flow-node="n-sidecar"]');
+    if (SHOT_DIR) {
+      await page.waitForTimeout(150);
+      await page.screenshot({ path: `${SHOT_DIR}/finance-pipeline-fs-${vp.name}.png` });
+    }
+    await page.click('[data-flow-insp-close]');
+    await page.click('[data-flow-fullscreen]');
+    if (SHOT_DIR) {
+      await page.waitForTimeout(150);
+      await page.screenshot({ path: `${SHOT_DIR}/finance-pipeline-${vp.name}.png` });
+    }
+
+    // Test /play 6th house: Space-Station Airlock cycle -> Main Financial Control Deck -> ARCH showcase
+    await page.goto(`${BASE_URL}/play?enter=finance-pipeline`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(250);
+    const initialAirlockBadge = await page.textContent('#locationBadge');
+    if (!initialAirlockBadge?.includes('AIRLOCK')) {
+      console.error(`FAIL [${vp.name}] expected AIRLOCK badge on entry (got: ${initialAirlockBadge})`);
+      failed = true;
+    }
+    if (SHOT_DIR) {
+      await page.screenshot({ path: `${SHOT_DIR}/play-airlock-chamber-${vp.name}.png` });
+    }
+    await page.click('[data-airlock-pill="true"]');
+    await page.waitForFunction(() => {
+      return (document.getElementById('locationBadge')?.textContent || '').includes('DECK');
+    }, { timeout: 6000 });
+    await page.waitForTimeout(200);
+    if (SHOT_DIR) {
+      await page.screenshot({ path: `${SHOT_DIR}/play-airlock-open-${vp.name}.png` });
+    }
+    await page.click('.quick-pill:has-text("ARCH")');
+    await page.waitForSelector('#dialogue.open', { timeout: 8000 });
+    await page.waitForTimeout(250);
+    if (SHOT_DIR) {
+      await page.screenshot({ path: `${SHOT_DIR}/play-airlock-arch-${vp.name}.png` });
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#dialogue.open', { state: 'hidden', timeout: 3000 });
 
     // Test mobile D-pad pointer events + multi-touch isolation
     if (vp.name === 'mobile') {

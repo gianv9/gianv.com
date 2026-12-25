@@ -363,6 +363,22 @@ a:hover {
   border: 1px solid var(--border);
 }
 
+.prose blockquote {
+  margin: 1.25rem 0;
+  padding: 0.85rem 1.05rem;
+  border-left: 4px solid var(--gb-light);
+  background: rgba(155, 188, 15, 0.06);
+  border-top: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  font-style: italic;
+}
+
+.prose blockquote p {
+  margin: 0;
+  color: var(--text);
+}
+
 .back-link {
   font-family: var(--font-mono);
   font-size: 0.85rem;
@@ -1384,6 +1400,15 @@ html[data-theme='light'] .tag {
 html[data-theme='light'] .prose p,
 html[data-theme='light'] .prose li {
   color: #213527;
+}
+
+html[data-theme='light'] .prose blockquote {
+  background: rgba(42, 95, 38, 0.07);
+  border-left-color: #2a5f26;
+}
+
+html[data-theme='light'] .prose blockquote p {
+  color: #142218;
 }
 
 html[data-theme='light'] .item-icon {
